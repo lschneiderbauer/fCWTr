@@ -57,8 +57,9 @@ Requires <a href="https://ggplot2.tidyverse.org/" class="external-link">ggplot2<
 <span>  n <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  time_unit <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  freq_unit <span class="op">=</span> <span class="st">"Hz"</span>,</span>
-<span>  transf <span class="op">=</span> <span class="va">identity</span>,</span>
+<span>  transf <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  layer <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"modulus"</span>, <span class="st">"inst_freq"</span>, <span class="st">"coherence"</span><span class="op">)</span>,</span>
+<span>  db_range <span class="op">=</span> <span class="fl">40</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -94,7 +95,11 @@ expressions.</p></dd>
 
 <dt id="arg-transf">transf<a class="anchor" aria-label="anchor" href="#arg-transf"></a></dt>
 <dd><p>A function, taking a vector and returning a vector, that is used to
-transform the scalogram values before plotting.</p></dd>
+transform the scalogram values before plotting.
+By default (<code>NULL</code>), the modulus is shown in decibels relative to its
+maximum, <code>20 * log10(modulus / max(modulus))</code> (see also <code>db_range</code>); the
+other layers are not transformed.
+Use <code>transf = identity</code> to show the modulus on a linear scale.</p></dd>
 
 
 <dt id="arg-layer">layer<a class="anchor" aria-label="anchor" href="#arg-layer"></a></dt>
@@ -105,6 +110,14 @@ from the frequency of the band, <code>inst_freq / freq - 1</code>.
 Both phase quantities are meaningless where there is (almost) no signal,
 so their tiles are faded out according to the modulus: the opacity is
 <code>sqrt(modulus / max(modulus))</code>.</p></dd>
+
+
+<dt id="arg-db-range">db_range<a class="anchor" aria-label="anchor" href="#arg-db-range"></a></dt>
+<dd><p>Range of the color scale in decibels, if the modulus is shown in decibels
+(see <code>transf</code>), otherwise ignored. Everything that is weaker than
+<code>-db_range</code> is shown in the same color. Lower values lead to a cleaner
+picture, higher values (e.g. 80) reveal weak components, but also noise and
+the edges of the wavelets. Defaults to 40, i.e. a hundredth of the maximum.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>

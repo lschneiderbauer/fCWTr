@@ -13,8 +13,9 @@ plot(
   n = 1000,
   time_unit = NULL,
   freq_unit = "Hz",
-  transf = identity,
+  transf = NULL,
   layer = c("modulus", "inst_freq", "coherence"),
+  db_range = 40,
   ...
 )
 ```
@@ -54,7 +55,11 @@ plot(
 - transf:
 
   A function, taking a vector and returning a vector, that is used to
-  transform the scalogram values before plotting.
+  transform the scalogram values before plotting. By default (`NULL`),
+  the modulus is shown in decibels relative to its maximum,
+  `20 * log10(modulus / max(modulus))` (see also `db_range`); the other
+  layers are not transformed. Use `transf = identity` to show the
+  modulus on a linear scale.
 
 - layer:
 
@@ -65,6 +70,15 @@ plot(
   phase quantities are meaningless where there is (almost) no signal, so
   their tiles are faded out according to the modulus: the opacity is
   `sqrt(modulus / max(modulus))`.
+
+- db_range:
+
+  Range of the color scale in decibels, if the modulus is shown in
+  decibels (see `transf`), otherwise ignored. Everything that is weaker
+  than `-db_range` is shown in the same color. Lower values lead to a
+  cleaner picture, higher values (e.g. 80) reveal weak components, but
+  also noise and the edges of the wavelets. Defaults to 40, i.e. a
+  hundredth of the maximum.
 
 - ...:
 

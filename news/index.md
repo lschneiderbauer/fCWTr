@@ -13,6 +13,29 @@
   transient signals the values increase (by about 13% for white noise).
   The plotting functions pool in the same way.
 
+- [`fcwt_batch()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt_batch.md)
+  now returns the same result as
+  [`fcwt()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt.md)
+  (up to small numerical differences): time slices at the beginning and
+  the end of the signal are no longer cut off. As in
+  [`fcwt()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt.md),
+  only the values that are affected by the boundaries are set to `NA`,
+  which can be turned off with the new argument `rm_coi = FALSE`.
+
+- [`fcwt_batch()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt_batch.md):
+  `max_batch_size` defaults to `2^23` samples. Batches overlap more than
+  before, which increases the accuracy at the seams, so the minimal
+  batch size for a given `freq_begin` is larger. Signals that fit into a
+  single batch are always processed in one go, regardless of
+  `freq_begin`.
+
+- [`plot()`](https://rdrr.io/r/graphics/plot.default.html),
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html):
+  the modulus is now shown in decibels relative to its maximum, with a
+  range of 40 dB (new argument `db_range`), so that weaker components
+  are visible as well. Use `transf = identity` to get the previous
+  linear scale.
+
 ### New features
 
 - [`fcwt()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt.md),
@@ -30,6 +53,10 @@
   [`plot()`](https://rdrr.io/r/graphics/plot.default.html) /
   [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
   a `layer` argument.
+
+- New command line tool `fcwtr` (folder `cli` of the repository, not
+  part of the R package): computes scalograms of audio files without
+  needing R.
 
 ## fCWTr 0.4.1
 

@@ -7,15 +7,11 @@
   };
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Fast continuous wavelet transform - Batch processing — fcwt_batch"><meta name="description" content="Performs a fast continuous wavelet transform on long sequences by sequentially
 processing chunks (batches) of the input signal.
-This is only useful for very long signals that cannot be processed by
-fcwt() in one go.
-It should not be used on short signals since boundary artefacts are
-automatically discarded (and those potentially dominate for short signals)."><meta property="og:description" content="Performs a fast continuous wavelet transform on long sequences by sequentially
+The result is the same as the one of fcwt() (up to small numerical
+differences), but signals of any length can be processed, with limited memory."><meta property="og:description" content="Performs a fast continuous wavelet transform on long sequences by sequentially
 processing chunks (batches) of the input signal.
-This is only useful for very long signals that cannot be processed by
-fcwt() in one go.
-It should not be used on short signals since boundary artefacts are
-automatically discarded (and those potentially dominate for short signals)."><meta property="og:image" content="https://lschneiderbauer.github.io/fCWTr/logo.svg"></head><body>
+The result is the same as the one of fcwt() (up to small numerical
+differences), but signals of any length can be processed, with limited memory."><meta property="og:image" content="https://lschneiderbauer.github.io/fCWTr/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -55,10 +51,8 @@ automatically discarded (and those potentially dominate for short signals)."><me
     <div class="ref-description section level2">
     <p>Performs a fast continuous wavelet transform on long sequences by sequentially
 processing chunks (batches) of the input signal.
-This is only useful for very long signals that cannot be processed by
-<code><a href="fcwt.html">fcwt()</a></code> in one go.
-It should not be used on short signals since boundary artefacts are
-automatically discarded (and those potentially dominate for short signals).</p>
+The result is the same as the one of <code><a href="fcwt.html">fcwt()</a></code> (up to small numerical
+differences), but signals of any length can be processed, with limited memory.</p>
     </div>
 
     <div class="section level2">
@@ -74,8 +68,8 @@ automatically discarded (and those potentially dominate for short signals).</p>
 <span>    <span class="fu"><a href="sigma_freq_res_rel.html">sigma_freq_res_rel</a></span><span class="op">(</span><span class="va">sigma</span><span class="op">)</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>  freq_scale <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"log"</span>, <span class="st">"linear"</span><span class="op">)</span>,</span>
 <span>  phase <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  max_batch_size <span class="op">=</span> <span class="fu">default_max_batch_size</span><span class="op">(</span><span class="va">x_sample_freq</span>, <span class="va">y_sample_freq</span>, <span class="va">n_freqs</span>, n_layers</span>
-<span>    <span class="op">=</span> <span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/Logic.html" class="external-link">isTRUE</a></span><span class="op">(</span><span class="va">phase</span><span class="op">)</span><span class="op">)</span> <span class="fl">3</span> <span class="kw">else</span> <span class="fl">1</span><span class="op">)</span>,</span>
+<span>  rm_coi <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  max_batch_size <span class="op">=</span> <span class="fl">2</span><span class="op">^</span><span class="fl">23</span>,</span>
 <span>  n_threads <span class="op">=</span> <span class="fl">2L</span>,</span>
 <span>  progress_bar <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
@@ -163,29 +157,35 @@ scale for the continuous wavelet transform.</p></dd>
 addition to the modulus, see the "Phase information" section.</p></dd>
 
 
+<dt id="arg-rm-coi">rm_coi<a class="anchor" aria-label="anchor" href="#arg-rm-coi"></a></dt>
+<dd><p><code>TRUE</code> (default) or <code>FALSE</code>.
+Boundary effects can result in nonphysical artifacts. If <code>rm_coi = TRUE</code>,
+those are effectively removed by setting corresponding values to <code>NA</code>.
+We define the essential support of the (Gaussian) wavelet at frequency
+\(f\) to be four times its standard deviation \(\Sigma / f\), i.e.
+\(\Delta t = 4 \frac{\Sigma}{f}\), and so a wavelet touches
+the boundary if the distance of the center of the wavelet to the boundary
+is less than \(\Delta t / 2\). Values that fall into that range
+(the "cone of influence") are removed if <code>rm_coi = TRUE</code>.
+The phase coherence (see <code>phase</code>) is derived from wavelet coefficients
+that lie further apart in time, so its cone of influence is wider
+(\(3 \frac{\Sigma}{f}\) instead of \(2 \frac{\Sigma}{f}\)).</p></dd>
+
+
 <dt id="arg-max-batch-size">max_batch_size<a class="anchor" aria-label="anchor" href="#arg-max-batch-size"></a></dt>
 <dd><p>The maximal batch size (number of input samples) that is used for
 splitting up the input sequence. This limits the memory that is needed
-while processing a batch, which is roughly
-$$50 + 16 \cdot \frac{n_{freqs}}{k}$$
-bytes per input sample, where \(k = x_{sample\_freq} / y_{sample\_freq}\)
-is the number of input samples that are pooled into one output sample:
-about 50 bytes are needed for the transform itself, the rest for the
-output of the batch (and a temporary copy of it), three times as much with
-<code>phase = TRUE</code>.
-The default is the largest power of two for which this amounts to at
-most about 500 MB. (The Fourier transforms are fastest for powers of two,
-other sizes are zero-padded to the next power of two, which also increases
-the memory needed for the transform.)</p>
-<p>Independent of the batch size, the outputs of all batches are kept and
-finally joined, which needs about twice the memory of the final result.</p>
-<p>The actual batch size is the largest batch size that is not larger than
-<code>max_batch_size</code> and compatible with the requested <code>y_sample_freq</code>.
-Each batch loses about <code>4 * sigma * x_sample_freq / freq_begin</code> samples
-(<code>6 * sigma * x_sample_freq / freq_begin</code> with <code>phase = TRUE</code>) to
-boundary effects, so for low values of <code>freq_begin</code>, increase the batch
-size as far as your memory allows (see also the loss ratio reported with
-<code>progress_bar = TRUE</code>).</p></dd>
+for the transform, which is up to about 45 bytes per sample of a batch (in
+addition to the memory for the signal and for the result).
+The default, \(2^{23}\) samples, amounts to less than 400 MB.
+Powers of two are the best choice: other sizes are zero-padded to the
+next power of two. Values above \(2^{30}\) are treated as \(2^{30}\).</p>
+<p>Signals that are not longer than <code>max_batch_size</code> are processed in one go.</p>
+<p>Consecutive batches overlap by about <code>8 * sigma * x_sample_freq / freq_begin</code>
+samples (<code>10 * sigma * x_sample_freq / freq_begin</code> with <code>phase = TRUE</code>), so for
+low values of <code>freq_begin</code>, increase the batch size as far as your memory
+allows (see also the loss ratio reported with <code>progress_bar = TRUE</code>).
+An error is raised if the batch size is not larger than the overlap.</p></dd>
 
 
 <dt id="arg-n-threads">n_threads<a class="anchor" aria-label="anchor" href="#arg-n-threads"></a></dt>
@@ -201,18 +201,14 @@ operations. Setting <code>progress_bar = TRUE</code> enables printing a progress
 bar to the console, printing the "loss ratio" and the number of batches.
 The loss ratio is a number
 between 0 and 1 and indicates how much of the batch computation has to be
-thrown away due to boundary artefacts. The higher the batch size the smaller
+thrown away since batches overlap. The higher the batch size the smaller
 the loss ratio will be.
 Defaults to <code>FALSE</code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>The scalogram, a numeric real-valued matrix with dimensions roughly
-<code>dim ~ c(length(x) * y_sample_freq / x_sample_freq, n_freqs)</code>.
-The exact length of the output depends on boundary effect details.
-This matrix is wrapped into a S3-class "fcwtr_scalogram" so that plotting and
-coercion functions can be used conveniently.</p>
+    <p>The scalogram, in the same form as returned by <code><a href="fcwt.html">fcwt()</a></code>.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
@@ -224,13 +220,16 @@ signal length (several single-precision complex copies of the signal,
 zero-padded to the next power of two), and the signal length is limited to
 \(2^{30}\) samples. For instance, a recording of 24 hours at a sampling
 rate of 44100 Hz has about \(3.8 \cdot 10^9\) samples.</p>
-<p>This function splits up the input sequence into overlapping batches,
-processes each batch separately with <code><a href="fcwt.html">fcwt()</a></code>, removes the boundary
-artefacts of each batch, and joins the outputs together.</p>
-<p>Attention: In contrast to <code><a href="fcwt.html">fcwt()</a></code> boundary artefacts are automatically removed,
-so some information at the beginning and the end of the
-sequence is lost. (The amount depends on the lowest frequency <code>freq_begin</code>,
-since low-frequency wavelets are spread out the most in time.)</p>
+<p>This function splits up the input sequence into overlapping batches and
+transforms each batch separately. The parts of a batch that are affected by
+its (artificial) boundaries are discarded: they are covered by the
+neighboring batches. So the output has the same dimensions as the output of
+<code><a href="fcwt.html">fcwt()</a></code>, and only the boundaries of the whole signal lead to
+boundary effects (see <code>rm_coi</code>).</p>
+<p>The remaining differences to <code><a href="fcwt.html">fcwt()</a></code> are typically below 0.1%. They are larger
+(single values can deviate by a few percent) for frequencies very close to the
+Nyquist frequency <code>x_sample_freq / 2</code>: there, the wavelet is cut off in the
+frequency domain, so it is not well localized in time.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -249,17 +248,17 @@ since low-frequency wavelets are spread out the most in time.)</p>
 <span class="r-in"><span>  n_freqs <span class="op">=</span> <span class="fl">30</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> _Scalogram_</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> * (Time/Frequency) dimension:  ( 60 , 30 )</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * (Time/Frequency) dimension:  ( 100 , 30 )</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Sampling rate: 0.1 [kHz]</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Frequency scale: 100 [Hz] - 11000 [Hz], log</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> * Time offset: 200 [ms] </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> * Time offset: 0 [s] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Sigma: 10</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   o Time resolution at  100 [Hz] :  400 [ms] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   o Time resolution at  11000 [Hz] :  3.636364 [ms] </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   o Relative frequency resolution:  0.06366198 </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> * Time/frequency matrix summary</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max. </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 1.000e-08 4.360e-06 9.000e-06 9.554e-03 2.111e-05 9.062e-01 </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max.       NAs </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1.000e-08 4.410e-06 9.670e-06 1.213e-02 2.884e-05 9.062e-01       236 </span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>
