@@ -1,0 +1,162 @@
+.TH FCWTR 1 2026-12-27 fcwtr "User Commands"
+.SH NAME
+fcwtr \- continuous wavelet transform (scalogram) of an audio file
+.SH SYNOPSIS
+.B fcwtr
+.RI [ OPTION ]...
+.I INPUT
+.SH DESCRIPTION
+.B fcwtr
+computes the continuous wavelet transform of an audio signal, using the Morlet
+wavelet: a sinusoidal wave modulated by a Gaussian.
+The result tells how strong each frequency is at each point in time.
+In contrast to a spectrogram, the time resolution improves with increasing
+frequency.
+.PP
+.I INPUT
+is a WAV, AIFF, FLAC, or MP3 file, or
+.B \-
+for standard input.
+Inputs of any length can be processed; long ones are automatically split into
+overlapping batches.
+.SH OPTIONS
+.SS Output
+.TP
+.BR \-o ", " \-\-output " \fIFILE"
+Output file, or
+.B \-
+for standard output.
+An existing file is overwritten.
+By default, the name of
+.I INPUT
+with the extension
+.I .nc
+is used, in the current directory; in this case existing files are not
+overwritten.
+.TP
+.BR \-f ", " \-\-format " \fIFORMAT"
+.B nc
+(NetCDF) or
+.B raw
+(just the numbers), see
+.BR "OUTPUT FORMATS" .
+By default, determined by the extension of the output file
+.RI ( .nc " or " .raw ),
+.B nc
+if there is none.
+.TP
+.BI \-\-rate " HZ"
+Time steps per second of the result (default: 100).
+Each time step is the root mean square over a whole number of input samples, so
+the actual rate can be slightly higher.
+.TP
+.B \-\-phase
+In addition to the modulus, compute the instantaneous frequency (the mean
+frequency within the time step, much more precise than the spacing of the bands)
+and the phase coherence (between 0 and 1, close to 1 for a steady oscillation).
+.SS Transform
+.TP
+.BI \-\-sigma " X"
+Width of the wavelet (default: 8).
+At the frequency
+.IR f ,
+the time resolution is
+.RI "4 " X " / " f
+and the frequency resolution is
+.RI "2 " f " / (pi " X ).
+.TP
+.BI \-\-freq\-begin " HZ"
+Lowest frequency (default: 20).
+.TP
+.BI \-\-freq\-end " HZ"
+Highest frequency (default: half the sample rate, which is also the maximum).
+.TP
+.BI \-\-bands " N"
+Number of frequency bands.
+By default, three bands per frequency resolution.
+The computation time is proportional to this number.
+.TP
+.BI \-\-scale " SCALE"
+Spacing of the bands:
+.B log
+(default) or
+.BR linear .
+.TP
+.BI \-\-channel " N"
+Use only channel
+.IR N ,
+starting with 1. By default, the mean of all channels is used.
+.SS Other
+.TP
+.BI \-\-threads " N"
+Number of threads (default: all cores).
+.TP
+.BI \-\-batch\-size " N"
+Maximum number of samples that are transformed at once.
+Smaller values need less memory (about 45 bytes per sample), powers of two are
+fastest.
+The result is the same up to small numerical differences.
+By default, chosen automatically.
+.TP
+.BR \-q ", " \-\-quiet
+Only print errors.
+.TP
+.BR \-h ", " \-\-help
+Print a short help.
+.TP
+.BR \-V ", " \-\-version
+Print the version.
+.PP
+.I HZ
+values may have the suffix
+.BR k ,
+e.g.\&
+.B 8k
+for 8000.
+.SH OUTPUT FORMATS
+.SS nc
+NetCDF is an open format for gridded data that can be read by R, Python, MATLAB,
+Mathematica, Julia, and many other tools.
+The file contains the variables
+.BR modulus ,
+and with
+.B \-\-phase
+also
+.BR inst_freq " (in Hz) and " coherence ,
+with the dimensions
+.BR frequency " (from high to low) and " time .
+The variables
+.BR frequency " (in Hz) and " time
+(start of the time step, in seconds) contain the axes.
+The settings are stored as attributes.
+.SS raw
+The same values as 32-bit little-endian floating point numbers, without any
+header: for each quantity, for each frequency from high to low, all time steps.
+The dimensions are printed to standard error.
+.SS Missing values
+Values close to the beginning and the end of the input, where the wavelet
+extends beyond the input by more than half its width (a distance of less than
+.RI "2 " sigma " / " f ;
+3 instead of 2 for the coherence), are not reliable and are given as NaN.
+.SH EXIT STATUS
+0 if successful, 1 if an error occurred, 2 for wrong usage.
+.SH EXAMPLES
+.TP
+.B fcwtr song.wav
+Writes
+.I song.nc
+with default settings.
+.TP
+.B fcwtr song.flac \-o song.nc \-\-sigma 30 \-\-freq\-begin 50 \-\-freq\-end 8k
+Higher frequency resolution and a limited frequency range.
+.TP
+.B ffmpeg \-i video.mp4 \-f wav \- | fcwtr \- \-o audio.nc
+Any other format, converted by
+.BR ffmpeg (1).
+.SH SEE ALSO
+The R package fCWTr,
+.I https://github.com/lschneiderbauer/fCWTr
+.PP
+L.P.A. Arts, E.L. van den Broek: The fast continuous wavelet transformation
+(fCWT) for real-time, high-quality, noise-resistant time-frequency analysis.
+Nat Comput Sci 2, 47-58 (2022).

@@ -1,0 +1,4 @@
+*.o
+/fcwtr
+/fcwtr.exe
+/tests/test_fcwtr

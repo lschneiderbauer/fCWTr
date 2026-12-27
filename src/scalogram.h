@@ -35,6 +35,9 @@ inline int scalogram_n_layers(bool phase) {
   return phase ? 3 : 1;
 }
 
+// Center frequency of band f (0: highest frequency, fn - 1: lowest frequency).
+double scalogram_band_freq(const ScalogramParams &params, int f);
+
 // Computes the CWT, pooled over windows of `window_size` samples, as
 // (time x frequency) matrices in column-major order:
 // - the modulus, pooled as root mean square sqrt(mean |W|^2), and, if `phase`,
@@ -62,7 +65,9 @@ inline int scalogram_n_layers(bool phase) {
 // `out` must hold scalogram_dim_time() * fn * scalogram_n_layers() values.
 // Throws an exception derived from std::exception on failure.
 // The parameters fn, window_size and nthreads must be at least 1.
-void scalogram(const float *signal, int n, const ScalogramParams &params, double *out);
+// Real: float or double.
+template <typename Real>
+void scalogram(const float *signal, int n, const ScalogramParams &params, Real *out);
 
 // Batch processing: same output as scalogram() (up to small numerical
 // differences), for signals of any length, and with limited memory.
@@ -92,8 +97,9 @@ typedef std::function<void(std::size_t begin, std::size_t count, float *buffer)>
 // Called after each batch with the number of completely processed samples.
 typedef std::function<void(std::size_t done)> ProgressCallback;
 
+template <typename Real>
 void scalogram_batch(const SignalReader &read, std::size_t n, const ScalogramParams &params,
-                     const BatchPlan &plan, double *out,
+                     const BatchPlan &plan, Real *out,
                      const ProgressCallback &progress = ProgressCallback());
 
 #endif

@@ -11,10 +11,11 @@ namespace {
 // Transforms a segment of the signal, and writes its output samples (windows)
 // w_begin <= w < w_end into the rows starting at `row_offset` of `out`, which
 // has `dim_time` rows in total.
+template <typename Real>
 void process_segment(const float *signal, int n, int min_fft_size,
                      const ScalogramParams &params,
                      int w_begin, int w_end,
-                     double *out, size_t dim_time, size_t row_offset)
+                     Real *out, size_t dim_time, size_t row_offset)
 {
   const double fs = params.fs;
   const double sigma = params.sigma;
@@ -46,7 +47,7 @@ void process_segment(const float *signal, int n, int min_fft_size,
   auto process_row = [&](int f, const std::complex<float> *row_c) {
     // interleaved real and imaginary parts
     const float *row = reinterpret_cast<const float *>(row_c);
-    double *out_mod = out + (size_t)f * dim_time + row_offset;
+    Real *out_mod = out + (size_t)f * dim_time + row_offset;
 
     if (phase) {
       // (needed for the whole segment, not only for the requested windows)
@@ -79,8 +80,8 @@ void process_segment(const float *signal, int n, int min_fft_size,
 
     if (!phase) return;
 
-    double *out_freq = out_mod + layer_size;
-    double *out_coh = out_mod + 2 * layer_size;
+    Real *out_freq = out_mod + layer_size;
+    Real *out_coh = out_mod + 2 * layer_size;
 
     const double scale = scs.scales[f]; // = fs / f_c
     const double two_pi = 6.283185307179586476925286766559;
@@ -157,17 +158,10 @@ double seq_value(double from, double to, int n, int i) {
   return from + i * ((to - from) / (n - 1));
 }
 
-// center frequency of a band (0: highest frequency)
-double band_freq(const ScalogramParams &params, int f) {
-  return params.linear ?
-    seq_value(params.f1, params.f0, params.fn, f) :
-    std::exp(seq_value(std::log(params.f1), std::log(params.f0), params.fn, f));
-}
-
 // number of output samples at each boundary inside the cone of influence:
 // output samples t = 1, 2, ... with t * f / output_sample_freq < width * sigma
 size_t coi_n_rows(const ScalogramParams &params, int f, double width, size_t dim_time) {
-  const double f_rel = band_freq(params, f) / (params.fs / params.window_size);
+  const double f_rel = scalogram_band_freq(params, f) / (params.fs / params.window_size);
   const double limit = width * params.sigma;
   if ((double)dim_time * f_rel < limit) return dim_time;
   size_t t = std::min((size_t)(limit / f_rel) + 1, dim_time);
@@ -175,21 +169,29 @@ size_t coi_n_rows(const ScalogramParams &params, int f, double width, size_t dim
   return t;
 }
 
-void remove_coi(const ScalogramParams &params, double *out, size_t dim_time) {
+template <typename Real>
+void remove_coi(const ScalogramParams &params, Real *out, size_t dim_time) {
   for (int layer = 0; layer < scalogram_n_layers(params.phase); layer++) {
     const double width = (layer == 2) ? COI_WIDTH_COHERENCE : COI_WIDTH;
     for (int f = 0; f < params.fn; f++) {
-      double *col = out + ((size_t)layer * params.fn + f) * dim_time;
+      Real *col = out + ((size_t)layer * params.fn + f) * dim_time;
       const size_t m = coi_n_rows(params, f, width, dim_time);
-      std::fill(col, col + m, params.missing);
-      std::fill(col + (dim_time - m), col + dim_time, params.missing);
+      std::fill(col, col + m, (Real)params.missing);
+      std::fill(col + (dim_time - m), col + dim_time, (Real)params.missing);
     }
   }
 }
 
 } // namespace
 
-void scalogram(const float *signal, int n, const ScalogramParams &params, double *out)
+double scalogram_band_freq(const ScalogramParams &params, int f) {
+  return params.linear ?
+    seq_value(params.f1, params.f0, params.fn, f) :
+    std::exp(seq_value(std::log(params.f1), std::log(params.f0), params.fn, f));
+}
+
+template <typename Real>
+void scalogram(const float *signal, int n, const ScalogramParams &params, Real *out)
 {
   const size_t dim_time = scalogram_dim_time(n, params.window_size);
   process_segment(signal, n, 0, params, 0, (int)dim_time, out, dim_time, 0);
@@ -205,7 +207,7 @@ BatchPlan scalogram_batch_plan(size_t n, const ScalogramParams &params, size_t m
   // windows of all batches are aligned
   const size_t k = params.window_size;
   const double width = params.phase ? OVERLAP_WIDTH_COHERENCE : OVERLAP_WIDTH;
-  const double f_min = band_freq(params, params.fn - 1);
+  const double f_min = scalogram_band_freq(params, params.fn - 1);
   const double overlap_windows = std::ceil(width * params.sigma * params.fs / f_min / k);
   // (can be huge: avoid an integer overflow)
   const double max_overlap = 1e15;
@@ -217,8 +219,9 @@ BatchPlan scalogram_batch_plan(size_t n, const ScalogramParams &params, size_t m
   return BatchPlan{batch_size, overlap, (n + hop - 1) / hop};
 }
 
+template <typename Real>
 void scalogram_batch(const SignalReader &read, size_t n, const ScalogramParams &params,
-                     const BatchPlan &plan, double *out, const ProgressCallback &progress)
+                     const BatchPlan &plan, Real *out, const ProgressCallback &progress)
 {
   if (plan.n_batches < 1) {
     throw std::runtime_error("The batch size is too small.");
@@ -261,3 +264,10 @@ void scalogram_batch(const SignalReader &read, size_t n, const ScalogramParams &
 
   if (params.rm_coi) remove_coi(params, out, dim_time);
 }
+
+template void scalogram<float>(const float*, int, const ScalogramParams&, float*);
+template void scalogram<double>(const float*, int, const ScalogramParams&, double*);
+template void scalogram_batch<float>(const SignalReader&, size_t, const ScalogramParams&,
+                                     const BatchPlan&, float*, const ProgressCallback&);
+template void scalogram_batch<double>(const SignalReader&, size_t, const ScalogramParams&,
+                                      const BatchPlan&, double*, const ProgressCallback&);
