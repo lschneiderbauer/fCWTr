@@ -22,9 +22,11 @@ Archives for Linux, macOS, and Windows are attached to the
 single program that does not need anything else to be installed: unpack it, and
 copy it to a folder in your `PATH`.
 
-The x86 versions need a processor with AVX (nearly all since 2013). The programs
-are not signed, so on macOS you have to allow the program once:
-`xattr -d com.apple.quarantine fcwtr`.
+- The x86 versions need a processor with AVX (nearly all since 2013).
+- The macOS versions need macOS 26 (Apple silicon) or macOS 15 (Intel). On older
+  versions, build the program from source, see below.
+- The programs are not signed, so on macOS you have to allow the program once:
+  `xattr -d com.apple.quarantine fcwtr`.
 
 ### From source
 
@@ -39,6 +41,18 @@ cd fCWTr/cli
 make
 sudo make install   # or: make install PREFIX=~/.local
 ```
+
+To get a single file that also runs on other computers without FFTW (Linux and
+Windows/MSYS2), link statically, and do not optimize for your own processor:
+
+```sh
+make clean
+make LDFLAGS=-static ARCHFLAGS=-mavx   # ARM processors: ARCHFLAGS=
+```
+
+This needs the static libraries of FFTW and the compiler. On Debian/Ubuntu, they
+are part of `libfftw3-dev` and `g++`; other distributions have separate packages
+for them, or none at all. On macOS, fully static programs are not possible.
 
 ## Reading the output
 
