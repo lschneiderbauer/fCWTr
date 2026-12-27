@@ -37,7 +37,7 @@ endif
 
 ALL_CXXFLAGS = -std=c++17 $(CXXFLAGS) $(ARCHFLAGS) $(OPENMP) $(FFTW_CFLAGS) $(DEFINES) -DFCWTR_VERSION='"$(VERSION)"'
 
-OBJECTS = main.o audio.o output.o scalogram.o fcwt.o
+OBJECTS = main.o audio.o output.o image.o scalogram.o fcwt.o
 
 all: fcwtr
 
@@ -51,9 +51,10 @@ fcwtr: $(OBJECTS)
 %.o: %.cpp
 	$(CXX) $(CPPFLAGS) $(ALL_CXXFLAGS) -Wall -Wextra -c -o $@ $<
 
-main.o: audio.h output.h ../src/fcwt.h ../src/scalogram.h ../DESCRIPTION
-audio.o: audio.h $(wildcard third_party/*.h)
+main.o: audio.h output.h image.h ../src/fcwt.h ../src/scalogram.h ../DESCRIPTION
+audio.o: audio.h $(wildcard third_party/dr_*.h)
 output.o: output.h
+image.o: image.h image_tables.h output.h third_party/stb_image_write.h
 scalogram.o: ../src/scalogram.h ../src/fcwt.h
 fcwt.o: ../src/fcwt.h
 

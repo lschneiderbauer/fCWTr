@@ -36,12 +36,14 @@ overwritten.
 .TP
 .BR \-f ", " \-\-format " \fIFORMAT"
 .B nc
-(NetCDF) or
+(NetCDF),
 .B raw
-(just the numbers), see
+(just the numbers), or
+.B png
+(picture), see
 .BR "OUTPUT FORMATS" .
 By default, determined by the extension of the output file
-.RI ( .nc " or " .raw ),
+.RI ( .nc ", " .raw ", or " .png ),
 .B nc
 if there is none.
 .TP
@@ -49,11 +51,34 @@ if there is none.
 Time steps per second of the result (default: 100).
 Each time step is the root mean square over a whole number of input samples, so
 the actual rate can be slightly higher.
+Not available for pictures, see
+.BR \-\-width .
 .TP
 .B \-\-phase
 In addition to the modulus, compute the instantaneous frequency (the mean
 frequency within the time step, much more precise than the spacing of the bands)
 and the phase coherence (between 0 and 1, close to 1 for a steady oscillation).
+.SS Pictures
+.TP
+.BI \-\-width " N"
+Width of the plot in pixels, without axes (default: 1000).
+This also determines the time resolution.
+.TP
+.BI \-\-height " N"
+Height of the plot in pixels, without axes (default: 500).
+.TP
+.BI \-\-layer " LAYER"
+What to show:
+.B modulus
+(default),
+.BR inst_freq ,
+or
+.BR coherence ,
+see
+.BR \-\-phase .
+.TP
+.B \-\-no\-axes
+Only the plot, without axes and color bar.
 .SS Transform
 .TP
 .BI \-\-sigma " X"
@@ -133,11 +158,21 @@ The settings are stored as attributes.
 The same values as 32-bit little-endian floating point numbers, without any
 header: for each quantity, for each frequency from high to low, all time steps.
 The dimensions are printed to standard error.
+.SS png
+A picture of the scalogram with the time on the horizontal and the frequency on
+the vertical axis.
+The modulus is shown in decibels relative to its maximum; everything below
+\-80 dB has the same color.
+The instantaneous frequency is shown as deviation from the frequency of the
+band.
+Both the instantaneous frequency and the coherence fade out where there is
+little signal, since they have no meaning there.
+If a pixel covers several bands, the strongest one is shown.
 .SS Missing values
 Values close to the beginning and the end of the input, where the wavelet
 extends beyond the input by more than half its width (a distance of less than
 .RI "2 " sigma " / " f ;
-3 instead of 2 for the coherence), are not reliable and are given as NaN.
+3 instead of 2 for the coherence), are not reliable and are given as NaN (in pictures: white).
 .SH EXIT STATUS
 0 if successful, 1 if an error occurred, 2 for wrong usage.
 .SH EXAMPLES
@@ -146,6 +181,9 @@ extends beyond the input by more than half its width (a distance of less than
 Writes
 .I song.nc
 with default settings.
+.TP
+.B fcwtr song.wav \-o song.png
+Creates a picture.
 .TP
 .B fcwtr song.flac \-o song.nc \-\-sigma 30 \-\-freq\-begin 50 \-\-freq\-end 8k
 Higher frequency resolution and a limited frequency range.

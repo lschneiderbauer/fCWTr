@@ -6,6 +6,7 @@ need R.
 
 ```sh
 fcwtr song.wav                                    # writes song.nc
+fcwtr song.wav -o song.png                        # picture
 fcwtr song.flac -o out.nc --sigma 30 --freq-begin 50 --freq-end 8k
 ffmpeg -i video.mp4 -f wav - | fcwtr - -o out.nc  # any other format
 ```

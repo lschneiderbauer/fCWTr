@@ -5,3 +5,5 @@ The fCWTr package as a whole is distributed under GPLv3. The fCWTr package inclu
 The command line tool in the folder cli (not part of the R package) additionally includes:
 
 * dr_libs (dr_wav, dr_flac, dr_mp3): public domain or MIT-0 - David Reid
+* stb_image_write: public domain or MIT - Sean Barrett
+* X11 font misc-fixed 8x13 (ASCII characters): public domain

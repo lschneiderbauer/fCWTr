@@ -1,6 +1,7 @@
 // fcwtr: command line interface to the fast continuous wavelet transform
 
 #include "audio.h"
+#include "image.h"
 #include "output.h"
 #include "../src/fcwt.h"
 #include "../src/scalogram.h"
@@ -41,10 +42,18 @@ const char *HELP =
 "  -o, --output FILE      output file, or - for standard output\n"
 "                         (default: name of INPUT with the extension .nc,\n"
 "                         in the current directory)\n"
-"  -f, --format FORMAT    nc (NetCDF) or raw (32-bit floats, no header)\n"
+"  -f, --format FORMAT    nc (NetCDF), raw (32-bit floats, no header),\n"
+"                         or png (picture)\n"
 "                         (default: from the extension of FILE, otherwise nc)\n"
 "      --rate HZ          time steps per second (default: 100)\n"
 "      --phase            also compute instantaneous frequency and coherence\n"
+"\n"
+"Pictures (png):\n"
+"      --width N          width of the plot in pixels (default: 1000)\n"
+"      --height N         height of the plot in pixels (default: 500)\n"
+"      --layer LAYER      modulus (in dB), inst_freq, or coherence\n"
+"                         (default: modulus)\n"
+"      --no-axes          only the plot, without axes and color bar\n"
 "\n"
 "Transform:\n"
 "      --sigma X          wavelet width: larger values give a better frequency\n"
@@ -68,6 +77,7 @@ const char *HELP =
 "\n"
 "Examples:\n"
 "  fcwtr song.wav\n"
+"  fcwtr song.wav -o song.png\n"
 "  fcwtr song.flac -o song.nc --sigma 30 --freq-begin 50 --freq-end 8k\n"
 "  ffmpeg -i video.mp4 -f wav - | fcwtr - -o audio.nc\n";
 
@@ -91,6 +101,8 @@ struct Options {
   int threads = 0;        // 0: automatic
   size_t batch_size = 0;  // 0: automatic
   bool quiet = false;
+  ImageOptions image;
+  std::string image_option; // name of an option that needs PNG output, if given
 };
 
 std::string format_number(double x) {
@@ -129,7 +141,8 @@ int parse_count(const std::string &option, const char *text, int max) {
 // Returns false if there is nothing left to do (--help, --version).
 bool parse_options(int argc, char **argv, Options &opt) {
   enum {
-    SIGMA = 1000, FREQ_BEGIN, FREQ_END, BANDS, RATE, SCALE, PHASE, CHANNEL, THREADS, BATCH_SIZE
+    SIGMA = 1000, FREQ_BEGIN, FREQ_END, BANDS, RATE, SCALE, PHASE, CHANNEL, THREADS, BATCH_SIZE,
+    WIDTH, HEIGHT, LAYER, NO_AXES
   };
   static const option long_options[] = {
     {"output",     required_argument, NULL, 'o'},
@@ -144,6 +157,10 @@ bool parse_options(int argc, char **argv, Options &opt) {
     {"channel",    required_argument, NULL, CHANNEL},
     {"threads",    required_argument, NULL, THREADS},
     {"batch-size", required_argument, NULL, BATCH_SIZE},
+    {"width",      required_argument, NULL, WIDTH},
+    {"height",     required_argument, NULL, HEIGHT},
+    {"layer",      required_argument, NULL, LAYER},
+    {"no-axes",    no_argument,       NULL, NO_AXES},
     {"quiet",      no_argument,       NULL, 'q'},
     {"help",       no_argument,       NULL, 'h'},
     {"version",    no_argument,       NULL, 'V'},
@@ -156,8 +173,8 @@ bool parse_options(int argc, char **argv, Options &opt) {
       case 'o': opt.output = optarg; break;
       case 'f':
         opt.format = optarg;
-        if (opt.format != "nc" && opt.format != "raw") {
-          throw UsageError("--format: expected nc or raw, not '" + opt.format + "'");
+        if (opt.format != "nc" && opt.format != "raw" && opt.format != "png") {
+          throw UsageError("--format: expected nc, raw, or png, not '" + opt.format + "'");
         }
         break;
       case SIGMA:      opt.sigma = parse_positive("sigma", optarg, false); break;
@@ -177,6 +194,25 @@ bool parse_options(int argc, char **argv, Options &opt) {
       case CHANNEL:    opt.channel = parse_count("channel", optarg, 65535); break;
       case THREADS:    opt.threads = parse_count("threads", optarg, 1024); break;
       case BATCH_SIZE: opt.batch_size = parse_count("batch-size", optarg, FCWT_MAX_SIZE); break;
+      case WIDTH:
+        opt.image.width = parse_count("width", optarg, 20000);
+        opt.image_option = "--width";
+        break;
+      case HEIGHT:
+        opt.image.height = parse_count("height", optarg, 20000);
+        opt.image_option = "--height";
+        break;
+      case LAYER:
+        opt.image.layer = optarg;
+        opt.image_option = "--layer";
+        if (opt.image.layer != "modulus" && opt.image.layer != "inst_freq" && opt.image.layer != "coherence") {
+          throw UsageError("--layer: expected modulus, inst_freq, or coherence, not '" + opt.image.layer + "'");
+        }
+        break;
+      case NO_AXES:
+        opt.image.axes = false;
+        opt.image_option = "--no-axes";
+        break;
       case 'q': opt.quiet = true; break;
       case 'h': std::fputs(HELP, stdout); return false;
       case 'V':
@@ -210,9 +246,18 @@ void prepare_output(Options &opt) {
       opt.format = "nc";
     } else if (ext == ".raw") {
       opt.format = "raw";
+    } else if (ext == ".png") {
+      opt.format = "png";
     } else {
-      throw UsageError("unknown output extension '" + ext + "', use .nc, .raw, or --format");
+      throw UsageError("unknown output extension '" + ext + "', use .nc, .raw, .png, or --format");
     }
+  }
+
+  if (opt.format == "png") {
+    if (opt.rate > 0) throw UsageError("--rate has no effect on pictures, use --width");
+    opt.phase = opt.image.layer != "modulus";
+  } else if (!opt.image_option.empty()) {
+    throw UsageError(opt.image_option + " is only available for pictures (png)");
   }
 
   if (opt.output == "-") {
@@ -242,7 +287,13 @@ void prepare_output(Options &opt) {
 
 void write_result(const Options &opt, const Result &result) {
   const auto write = [&](FILE *file) {
-    if (opt.format == "raw") write_raw(file, result); else write_netcdf(file, result);
+    if (opt.format == "png") {
+      write_png(file, result, opt.image);
+    } else if (opt.format == "raw") {
+      write_raw(file, result);
+    } else {
+      write_netcdf(file, result);
+    }
     if (std::fflush(file) != 0) {
       throw std::runtime_error(std::string("write error: ") + std::strerror(errno));
     }
@@ -341,6 +392,12 @@ void run(Options &opt) {
   // (a small tolerance, since e.g. 44100 / 0.1 might be slightly too low.
   // Windows longer than the input make no difference.)
   params.window_size = (int)std::min(std::floor(rate_in / opt.rate * (1 + 1e-12)), 1e9);
+  if (opt.format == "png") {
+    // one time step per pixel (or slightly more)
+    const size_t width = opt.image.width;
+    params.window_size = (int)std::min((n + width - 1) / width, (size_t)1000000000);
+    opt.image.duration = n / rate_in;
+  }
   #ifdef SINGLE_THREAD
     params.nthreads = 1;
   #else
@@ -428,7 +485,7 @@ int main(int argc, char **argv) {
     std::fputs("Try 'fcwtr --help' for more information.\n", stderr);
     return 2;
   } catch (const std::bad_alloc &) {
-    std::fputs("fcwtr: not enough memory, reduce --rate, --bands, or --batch-size\n", stderr);
+    std::fputs("fcwtr: not enough memory, reduce --rate, --width, --bands, or --batch-size\n", stderr);
   } catch (const std::exception &e) {
     std::fprintf(stderr, "fcwtr: %s\n", e.what());
   }

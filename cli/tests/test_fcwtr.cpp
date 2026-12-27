@@ -150,6 +150,23 @@ int main(int argc, char **argv) {
   CHECK(run("in.wav -o b2.raw --batch-size 100" + opts) == 1);
   CHECK(!fs::exists(path("b2.raw")));
 
+  // --- pictures: size of the image is at bytes 16 to 23
+  const std::string png_magic("\x89PNG\r\n\x1a\n", 8);
+  CHECK(run("in.wav -o plain.png --no-axes --width 300 --height 120") == 0);
+  const std::string plain = read_file("plain.png");
+  CHECK(plain.size() > 24 && plain.compare(0, 8, png_magic) == 0);
+  CHECK(plain.size() > 24 && get_u32(plain, 16, true) == 300 && get_u32(plain, 20, true) == 120);
+  for (const char *layer : {"modulus", "inst_freq", "coherence"}) {
+    CHECK(run(std::string("in.wav -o axes.png --width 300 --height 120 --layer ") + layer) == 0);
+    const std::string axes = read_file("axes.png");
+    CHECK(axes.size() > 24 && axes.compare(0, 8, png_magic) == 0);
+    CHECK(axes.size() > 24 && get_u32(axes, 16, true) > 300 && get_u32(axes, 20, true) > 120);
+  }
+  CHECK(run("in.wav -o x.png --rate 10") == 2);
+  CHECK(run("in.wav -o x.png --layer phase") == 2);
+  CHECK(run("in.wav -o x.nc --width 10") == 2);
+  CHECK(!fs::exists(path("x.png")));
+
   // --- standard input and output
   CHECK(run("- -o - -f nc --phase --channel 1" + opts + "< in.wav > pipe.nc") == 0);
   CHECK(read_file("pipe.nc") == nc);
