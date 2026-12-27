@@ -8,11 +8,12 @@ struct ImageOptions {
   int height = 500;
   bool axes = true;
   std::string layer = "modulus";
+  double db_range = 40;        // range of the color scale (modulus)
   double duration = 0;         // length of the input in seconds
 };
 
 // Writes one layer of the result as PNG image.
-// - modulus: in dB relative to the maximum, range 80 dB
+// - modulus: in dB relative to the maximum
 // - inst_freq: relative deviation from the frequency of the band
 // - coherence
 // The latter two are faded out where there is little signal.

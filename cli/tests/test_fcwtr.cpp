@@ -110,6 +110,10 @@ int main(int argc, char **argv) {
   CHECK(run("in.wav -o one.raw --channel 1" + opts) == 0);
   CHECK(run("in.wav -o two.raw --channel 2" + opts) == 0);
   CHECK(run("in.wav -o mix.raw" + opts) == 0);
+  const std::string info = read_file("stderr.txt");
+  CHECK(info.find("1 layer(s) x 10 frequencies x 100 time steps") != std::string::npos);
+  CHECK(info.find("1000 + (100 - 1000) * j / 9 Hz") != std::string::npos);
+  CHECK(info.find("i * 160 / 8000 s") != std::string::npos);
   const std::vector<float> one = read_raw("one.raw"), two = read_raw("two.raw"), mix = read_raw("mix.raw");
   CHECK(one.size() == 10 * 100 && two.size() == one.size() && mix.size() == one.size());
   if (one.size() == 1000 && two.size() == 1000 && mix.size() == 1000) {
@@ -165,6 +169,11 @@ int main(int argc, char **argv) {
   CHECK(run("in.wav -o x.png --rate 10") == 2);
   CHECK(run("in.wav -o x.png --layer phase") == 2);
   CHECK(run("in.wav -o x.nc --width 10") == 2);
+  CHECK(run("in.wav -o x.nc --db-range 60") == 2);
+  CHECK(run("in.wav -o x.raw --db-range 60") == 2);
+  CHECK(run("in.wav -o x.png --db-range 60 --layer coherence") == 2);
+  CHECK(run("in.wav -o range.png --no-axes --width 300 --height 120 --db-range 80") == 0);
+  CHECK(read_file("range.png") != plain);
   CHECK(!fs::exists(path("x.png")));
 
   // --- standard input and output

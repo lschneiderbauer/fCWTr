@@ -54,5 +54,76 @@ modulus = ncread("song.nc", "modulus"); % time x frequency
 Import["song.nc", {"Datasets", "modulus"}]
 ```
 
-For everything else, there is `--format raw`: only the numbers (32-bit
-little-endian floats), without a header.
+The bands are ordered from the highest to the lowest frequency.
+
+### Raw data
+
+For everything else, there is `--format raw` (or `-o song.raw`): only the
+numbers, as 32-bit little-endian floats, without a header. The time varies
+fastest: the file starts with all time steps of the highest frequency, followed
+by all time steps of the second highest frequency, and so on. With `--phase`, the
+modulus is followed by the instantaneous frequency and the coherence, in the same
+form.
+
+Everything that is needed to interpret the file is printed when it is written:
+
+```
+$ fcwtr song.wav -o song.raw --bands 200
+180.00 s at 44100 Hz, 2 channel(s) -> 200 bands (20 - 22050 Hz) x 18000 time steps (100 Hz)
+raw data: 32-bit little-endian floats
+  dimensions: 1 layer(s) x 200 frequencies x 18000 time steps (time varies fastest)
+  frequency:  22050 * (20 / 22050)^(j / 199) Hz, j = 0 ... 199
+  time:       i * 441 / 44100 s, i = 0 ... 17999
+written to song.raw
+```
+
+So by default, the frequencies are spaced **logarithmically**: the ratio of
+neighboring frequencies is constant. In general, for `N` bands from `begin` to
+`end` (both included), band `j = 0, ..., N - 1` has the frequency
+
+| Option                  | Frequency of band `j`                    |
+|-------------------------|------------------------------------------|
+| `--scale log` (default) | `end * (begin / end)^(j / (N - 1))`      |
+| `--scale linear`        | `end + (begin - end) * j / (N - 1)`      |
+
+Time step `i` starts at `i * k / r` seconds, where `r` is the sample rate of the
+input, and `k = floor(r / rate)` the number of input samples per time step
+(441 in the example).
+
+To read the example above:
+
+```r
+# R
+n_freq <- 200
+x <- readBin("song.raw", "numeric", n = file.size("song.raw") / 4, size = 4, endian = "little")
+modulus <- matrix(x, ncol = n_freq) # time x frequency
+freq <- 22050 * (20 / 22050)^((seq_len(n_freq) - 1) / (n_freq - 1))
+time <- (seq_len(nrow(modulus)) - 1) * 441 / 44100
+```
+
+```python
+# Python
+import numpy as np
+n_freq = 200
+modulus = np.fromfile("song.raw", dtype="<f4").reshape(n_freq, -1)  # frequency x time
+freq = 22050 * (20 / 22050) ** (np.arange(n_freq) / (n_freq - 1))
+time = np.arange(modulus.shape[1]) * 441 / 44100
+```
+
+```matlab
+% MATLAB / Octave
+n_freq = 200;
+f = fopen("song.raw", "r", "ieee-le");
+modulus = fread(f, Inf, "single=>single");
+fclose(f);
+modulus = reshape(modulus, [], n_freq); % time x frequency
+freq = 22050 * (20 / 22050) .^ ((0:n_freq-1) / (n_freq - 1));
+time = (0:size(modulus, 1)-1) * 441 / 44100;
+```
+
+### Missing values
+
+Values close to the beginning and the end of the input are not reliable, since
+the wavelet extends beyond the input there. They are given as NaN, in both
+formats. The affected range depends on the frequency `f`: it is `2 * sigma / f`
+seconds on each side (coherence: `3 * sigma / f`).

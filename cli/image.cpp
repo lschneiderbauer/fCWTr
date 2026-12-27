@@ -13,7 +13,6 @@
 
 namespace {
 
-const double DB_RANGE = 80;
 const uint32_t WHITE = 0xFFFFFF, BLACK = 0x000000, GREY = 0x606060;
 
 class Canvas {
@@ -209,7 +208,7 @@ void write_png(FILE *file, const Result &r, const ImageOptions &opt) {
     if (std::isnan(modulus[i]) || std::isnan(values[i])) return WHITE;
     if (opt.layer == "modulus") {
       if (!(modulus[i] > 0)) return VIRIDIS[0];
-      return table_color(VIRIDIS, 1 + 20 * std::log10(modulus[i] / max_modulus) / DB_RANGE);
+      return table_color(VIRIDIS, 1 + 20 * std::log10(modulus[i] / max_modulus) / opt.db_range);
     }
     if (opt.layer == "inst_freq") {
       const double deviation = values[i] / r.freqs[f] - 1;
@@ -230,7 +229,9 @@ void write_png(FILE *file, const Result &r, const ImageOptions &opt) {
     // (value: relative position, 0: bottom, 1: top)
     if (opt.layer == "modulus") {
       bar_title = "dB";
-      for (int i = 0; i <= 4; i++) bar_ticks.push_back({i / 4.0, format("%.0f", -DB_RANGE * (1 - i / 4.0))});
+      for (double db : multiples(nice_step(opt.db_range / 5), -opt.db_range, 0)) {
+        bar_ticks.push_back({1 + db / opt.db_range, format("%.6g", db)});
+      }
     } else if (opt.layer == "inst_freq") {
       bar_title = "dev. [%]";
       for (double x : multiples(nice_step(limit / 2), -limit, limit)) {

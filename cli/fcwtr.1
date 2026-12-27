@@ -59,6 +59,8 @@ In addition to the modulus, compute the instantaneous frequency (the mean
 frequency within the time step, much more precise than the spacing of the bands)
 and the phase coherence (between 0 and 1, close to 1 for a steady oscillation).
 .SS Pictures
+These options are only available for the format
+.BR png .
 .TP
 .BI \-\-width " N"
 Width of the plot in pixels, without axes (default: 1000).
@@ -76,6 +78,16 @@ or
 .BR coherence ,
 see
 .BR \-\-phase .
+.TP
+.BI \-\-db\-range " DB"
+Range of the color scale of the modulus in decibels (default: 40): everything
+that is
+.I DB
+or more below the maximum gets the same color.
+Higher values, e.g.\& 80, reveal weak components, but also noise and the edges of
+the wavelets.
+This only changes the colors; the values in the other formats are never
+converted to decibels.
 .TP
 .B \-\-no\-axes
 Only the plot, without axes and color bar.
@@ -106,6 +118,7 @@ Spacing of the bands:
 .B log
 (default) or
 .BR linear .
+Both the lowest and the highest frequency are included.
 .TP
 .BI \-\-channel " N"
 Use only channel
@@ -154,15 +167,80 @@ The variables
 .BR frequency " (in Hz) and " time
 (start of the time step, in seconds) contain the axes.
 The settings are stored as attributes.
+The modulus is given on a linear scale, not in decibels.
 .SS raw
 The same values as 32-bit little-endian floating point numbers, without any
-header: for each quantity, for each frequency from high to low, all time steps.
-The dimensions are printed to standard error.
+header.
+The time varies fastest: the file starts with all time steps of the highest
+frequency, followed by all time steps of the second highest frequency, and so
+on.
+With
+.BR \-\-phase ,
+all values of the modulus are followed by those of the instantaneous frequency
+(in Hz), and those of the coherence.
+.PP
+Dimensions and axes are not part of the file, but are printed to standard error
+(unless
+.B \-\-quiet
+is given).
+They follow from the options, where
+.I N
+is the number of bands:
+.IP \(bu 2
+Band
+.I j
+= 0, ...,
+.IR N \-1
+has the frequency
+.br
+.I end
+*
+.RI ( begin / end )^( j /( N \-1))
+with
+.BR "\-\-scale log" ,
+.br
+.I end
++
+.RI ( begin
+\-
+.IR end )
+*
+.IR j /( N \-1)
+with
+.BR "\-\-scale linear" ,
+.br
+where
+.I begin
+and
+.I end
+are the values of
+.B \-\-freq\-begin
+and
+.BR \-\-freq\-end .
+A single band has the frequency
+.IR end .
+.IP \(bu 2
+Time step
+.I i
+= 0, 1, ... starts at
+.I i
+*
+.I k
+/
+.I r
+seconds, where
+.I r
+is the sample rate of the input, and
+.I k
+=
+.RI floor( r " / " rate )
+is the number of input samples per time step.
+The last time step can be shorter.
 .SS png
 A picture of the scalogram with the time on the horizontal and the frequency on
 the vertical axis.
-The modulus is shown in decibels relative to its maximum; everything below
-\-80 dB has the same color.
+The modulus is shown in decibels relative to its maximum, see
+.BR \-\-db\-range .
 The instantaneous frequency is shown as deviation from the frequency of the
 band.
 Both the instantaneous frequency and the coherence fade out where there is

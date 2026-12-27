@@ -53,6 +53,9 @@ const char *HELP =
 "      --height N         height of the plot in pixels (default: 500)\n"
 "      --layer LAYER      modulus (in dB), inst_freq, or coherence\n"
 "                         (default: modulus)\n"
+"      --db-range DB      range of the color scale of the modulus: everything that\n"
+"                         is DB or more below the maximum gets the same color\n"
+"                         (default: 40)\n"
 "      --no-axes          only the plot, without axes and color bar\n"
 "\n"
 "Transform:\n"
@@ -102,6 +105,7 @@ struct Options {
   size_t batch_size = 0;  // 0: automatic
   bool quiet = false;
   ImageOptions image;
+  bool db_range_given = false;
   std::string image_option; // name of an option that needs PNG output, if given
 };
 
@@ -142,7 +146,7 @@ int parse_count(const std::string &option, const char *text, int max) {
 bool parse_options(int argc, char **argv, Options &opt) {
   enum {
     SIGMA = 1000, FREQ_BEGIN, FREQ_END, BANDS, RATE, SCALE, PHASE, CHANNEL, THREADS, BATCH_SIZE,
-    WIDTH, HEIGHT, LAYER, NO_AXES
+    WIDTH, HEIGHT, LAYER, DB_RANGE, NO_AXES
   };
   static const option long_options[] = {
     {"output",     required_argument, NULL, 'o'},
@@ -160,6 +164,7 @@ bool parse_options(int argc, char **argv, Options &opt) {
     {"width",      required_argument, NULL, WIDTH},
     {"height",     required_argument, NULL, HEIGHT},
     {"layer",      required_argument, NULL, LAYER},
+    {"db-range",   required_argument, NULL, DB_RANGE},
     {"no-axes",    no_argument,       NULL, NO_AXES},
     {"quiet",      no_argument,       NULL, 'q'},
     {"help",       no_argument,       NULL, 'h'},
@@ -209,6 +214,11 @@ bool parse_options(int argc, char **argv, Options &opt) {
           throw UsageError("--layer: expected modulus, inst_freq, or coherence, not '" + opt.image.layer + "'");
         }
         break;
+      case DB_RANGE:
+        opt.image.db_range = parse_positive("db-range", optarg, false);
+        opt.image_option = "--db-range";
+        opt.db_range_given = true;
+        break;
       case NO_AXES:
         opt.image.axes = false;
         opt.image_option = "--no-axes";
@@ -255,9 +265,12 @@ void prepare_output(Options &opt) {
 
   if (opt.format == "png") {
     if (opt.rate > 0) throw UsageError("--rate has no effect on pictures, use --width");
+    if (opt.db_range_given && opt.image.layer != "modulus") {
+      throw UsageError("--db-range is only available for the layer modulus");
+    }
     opt.phase = opt.image.layer != "modulus";
   } else if (!opt.image_option.empty()) {
-    throw UsageError(opt.image_option + " is only available for pictures (png)");
+    throw UsageError(opt.image_option + " only affects pictures, it cannot be used with the format " + opt.format);
   }
 
   if (opt.output == "-") {
@@ -466,8 +479,26 @@ void run(Options &opt) {
 
   if (!opt.quiet) {
     if (opt.format == "raw") {
-      std::fprintf(stderr, "raw data: little-endian float32, dimensions %zu x %d x %zu (layer, frequency, time)\n",
-                   result.layers.size(), params.fn, result.n_time);
+      // everything that is needed to interpret the file
+      std::fprintf(
+        stderr,
+        "raw data: 32-bit little-endian floats\n"
+        "  dimensions: %zu layer(s) x %d frequencies x %zu time steps (time varies fastest)\n",
+        result.layers.size(), params.fn, result.n_time
+      );
+      const std::string begin = format_number(opt.freq_begin), end = format_number(opt.freq_end);
+      if (params.fn == 1) {
+        std::fprintf(stderr, "  frequency:  %s Hz\n", end.c_str());
+      } else {
+        std::fprintf(
+          stderr,
+          opt.linear ? "  frequency:  %s + (%s - %s) * j / %d Hz, j = 0 ... %d\n"
+                     : "  frequency:  %s * (%s / %s)^(j / %d) Hz, j = 0 ... %d\n",
+          end.c_str(), begin.c_str(), end.c_str(), params.fn - 1, params.fn - 1
+        );
+      }
+      std::fprintf(stderr, "  time:       i * %d / %s s, i = 0 ... %zu\n",
+                   params.window_size, format_number(rate_in).c_str(), result.n_time - 1);
     }
     if (opt.output != "-") std::fprintf(stderr, "written to %s\n", opt.output.c_str());
   }
