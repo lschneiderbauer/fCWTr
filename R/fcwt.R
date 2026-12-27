@@ -227,9 +227,7 @@ fcwt <- function(x,
 
   freq_scale <- match.arg(freq_scale)
   stopifnot(isTRUE(phase) || isFALSE(phase))
-
-  freq_scale_lgl <- (freq_scale == "linear")
-  stopifnot(isTRUE(freq_scale_lgl) || isFALSE(freq_scale_lgl))
+  stopifnot(isTRUE(rm_coi) || isFALSE(rm_coi))
 
   w <- wnd_from_target_sample_freq(y_sample_freq, x_sample_freq)
 
@@ -243,11 +241,21 @@ fcwt <- function(x,
       as.integer(n_freqs), sigma,
       as.integer(w$size_n),
       as.integer(n_threads),
-      freq_scale_lgl,
-      phase
+      freq_scale == "linear",
+      phase, rm_coi
     )
 
-  dim_t <- wnd_new_sc_dim(w, length(x))
+  sc_from_raw(
+    output, length(x), w, x_sample_freq,
+    freq_begin, freq_end, n_freqs, freq_scale, sigma, phase
+  )
+}
+
+# wraps the output of the C++ code into a scalogram
+sc_from_raw <- function(output, signal_size, w, x_sample_freq,
+                        freq_begin, freq_end, n_freqs, freq_scale, sigma,
+                        phase) {
+  dim_t <- wnd_new_sc_dim(w, signal_size)
   if (phase) {
     dim(output) <- c(dim_t, n_freqs, 3L)
     dimnames(output) <- list(NULL, NULL, sc_layer_names)
@@ -258,41 +266,6 @@ fcwt <- function(x,
   # The window spans an integer number of samples, so the actual output
   # sample rate can deviate from the requested `y_sample_freq`.
   y_sample_freq_actual <- x_sample_freq / w$size_n
-
-  if (rm_coi) {
-    # Set the values inside the cone of influence to NA, column by column.
-    # (This is done here, in place on the freshly created array: passing it
-    # to a function that modifies it would create a full copy.)
-    coi <- function(width) {
-      coi_n_slices(
-        dim_t, y_sample_freq_actual, freq_begin, freq_end, freq_scale, sigma,
-        dim_f = n_freqs, width = width
-      )
-    }
-    rows <- function(m) c(seq_len(m), seq.int(dim_t - m + 1, dim_t))
-
-    n_coi <- coi(coi_width)
-    for (j in seq_along(n_coi)) {
-      m <- min(n_coi[[j]], dim_t)
-      if (m > 0) {
-        if (phase) {
-          output[rows(m), j, c("modulus", "inst_freq")] <- NA_real_
-        } else {
-          output[rows(m), j] <- NA_real_
-        }
-      }
-    }
-
-    if (phase) {
-      n_coi <- coi(coi_width_coherence)
-      for (j in seq_along(n_coi)) {
-        m <- min(n_coi[[j]], dim_t)
-        if (m > 0) {
-          output[rows(m), j, "coherence"] <- NA_real_
-        }
-      }
-    }
-  }
 
   fcwtr_scalogram(
     output,

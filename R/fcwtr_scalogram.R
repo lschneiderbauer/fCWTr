@@ -40,7 +40,7 @@ fcwtr_scalogram <- function(matrix, time_offset = u(0, "s"), sample_freq,
 # layers (third dimension) of a scalogram with phase information
 sc_layer_names <- c("modulus", "inst_freq", "coherence")
 
-# Half widths of the cone of influence, in units of the standard deviation
+# Half widths of the cone of influence (as in src/scalogram.cpp), in units of the standard deviation
 # sigma / f of the wavelet in time:
 # - the wavelet coefficients themselves (modulus, instantaneous frequency,
 #   whose lag of one sample is negligible): half the support of the wavelet,
@@ -48,30 +48,6 @@ sc_layer_names <- c("modulus", "inst_freq", "coherence")
 #   center: one more standard deviation.
 coi_width <- 2
 coi_width_coherence <- 3
-
-# Number of time slices at each boundary that lie inside the "cone of
-# influence" (and are therefore affected by boundary effects), for each
-# frequency (column) of a scalogram with `dim_t` time slices.
-#
-# The standard deviation of the Gaussian wave packet at frequency f is
-# sigma / f; we choose 4 sigma / f as the support of a wave packet, so
-# boundary effects are expected for time steps t (relative to the boundary,
-# in units of the sampling period) with t * f / sample_freq < 2 sigma
-# (`width` = 2).
-#
-# Computed column by column, so that only small temporary objects are needed
-# (the mask of the whole scalogram has the same size as the scalogram).
-coi_n_slices <- function(dim_t, sample_freq, freq_begin, freq_end, freq_scale,
-                         sigma, dim_f, width = coi_width) {
-  # frequencies in units of the sampling frequency
-  f_rel <- ddu(
-    seq2(freq_end, freq_begin, length.out = dim_f, scale = freq_scale) /
-      sample_freq
-  )
-
-  t <- seq_len(dim_t)
-  vapply(f_rel, function(f) sum(t * f < width * sigma), integer(1))
-}
 
 # invalid time steps on one side of the time series
 # invalid meaning: at least one frequency in that time range has invalid value

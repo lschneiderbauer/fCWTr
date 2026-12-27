@@ -124,7 +124,10 @@ public:
     // row (scale) is handed to row_callback right after it is computed, so
     // the caller can process it (e.g. take the absolute value, average) and
     // the full complex result never needs to be kept in memory.
-    void cwt(const float *pinput, int psize, Scales *scales, const RowCallback &row_callback);
+    // The signal is padded with zeros to the next power of two that is at
+    // least psize and min_fft_size.
+    void cwt(const float *pinput, int psize, Scales *scales, const RowCallback &row_callback,
+             int min_fft_size = 0);
 
 private:
     void daughter_wavelet_multiplication(fftwf_complex *input, fftwf_complex *output, float const *mother, float scale, int isize);

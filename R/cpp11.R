@@ -8,6 +8,14 @@ has_avx <- function() {
   .Call(`_fCWTr_has_avx`)
 }
 
-fcwt_raw <- function(signal, fs, f0, f1, fn, sigma, window_size, nthreads, scaletype, phase) {
-  .Call(`_fCWTr_fcwt_raw`, signal, fs, f0, f1, fn, sigma, window_size, nthreads, scaletype, phase)
+fcwt_raw <- function(signal, fs, f0, f1, fn, sigma, window_size, nthreads, scaletype, phase, rm_coi) {
+  .Call(`_fCWTr_fcwt_raw`, signal, fs, f0, f1, fn, sigma, window_size, nthreads, scaletype, phase, rm_coi)
+}
+
+fcwt_batch_plan <- function(n, fs, f0, f1, fn, sigma, window_size, scaletype, phase, max_batch_size) {
+  .Call(`_fCWTr_fcwt_batch_plan`, n, fs, f0, f1, fn, sigma, window_size, scaletype, phase, max_batch_size)
+}
+
+fcwt_batch_raw <- function(signal, fs, f0, f1, fn, sigma, window_size, nthreads, scaletype, phase, rm_coi, max_batch_size, progress) {
+  .Call(`_fCWTr_fcwt_batch_raw`, signal, fs, f0, f1, fn, sigma, window_size, nthreads, scaletype, phase, rm_coi, max_batch_size, progress)
 }

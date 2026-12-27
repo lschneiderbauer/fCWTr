@@ -168,16 +168,17 @@ test_that("fcwt_batch() supports phase information", {
                phase = TRUE)
 
   single <- do.call(fcwt_batch, args)
-  ref <- sc_rm_coi_time_slices(do.call(fcwt, args))
-  expect_equal(single, ref)
+  ref <- do.call(fcwt, args)
+  expect_identical(single, ref)
 
-  batched <- do.call(fcwt_batch, c(args, max_batch_size = 20000))
-  expect_equal(dim(batched), dim(ref))
+  batched <- do.call(fcwt_batch, c(args, max_batch_size = 30000))
+  expect_equal(attributes(batched), attributes(ref))
+  expect_identical(is.na(unclass(batched)), is.na(unclass(ref)))
   expect_equal(as.matrix(batched), as.matrix(ref), tolerance = 1e-3)
 
   # phase information is meaningless without signal: compare where there is
   mod <- sc_layer(ref, "modulus")
-  signal <- mod > 1e-3 * max(mod)
+  signal <- which(mod > 1e-3 * max(mod, na.rm = TRUE))
   for (layer in c("inst_freq", "coherence")) {
     expect_equal(
       sc_layer(batched, layer)[signal], sc_layer(ref, layer)[signal],

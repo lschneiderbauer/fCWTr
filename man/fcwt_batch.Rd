@@ -15,8 +15,8 @@ fcwt_batch(
     sigma_freq_res_rel(sigma))),
   freq_scale = c("log", "linear"),
   phase = FALSE,
-  max_batch_size = default_max_batch_size(x_sample_freq, y_sample_freq, n_freqs, n_layers
-    = if (isTRUE(phase)) 3 else 1),
+  rm_coi = TRUE,
+  max_batch_size = 2^23,
   n_threads = 2L,
   progress_bar = FALSE
 )
@@ -86,30 +86,34 @@ scale for the continuous wavelet transform.}
 \item{phase}{\code{FALSE} (default) or \code{TRUE}. If \code{TRUE}, phase information is computed in
 addition to the modulus, see the "Phase information" section.}
 
+\item{rm_coi}{\code{TRUE} (default) or \code{FALSE}.
+Boundary effects can result in nonphysical artifacts. If \code{rm_coi = TRUE},
+those are effectively removed by setting corresponding values to \code{NA}.
+We define the essential support of the (Gaussian) wavelet at frequency
+\eqn{f} to be four times its standard deviation \eqn{\Sigma / f}, i.e.
+\eqn{\Delta t = 4 \frac{\Sigma}{f}}, and so a wavelet touches
+the boundary if the distance of the center of the wavelet to the boundary
+is less than \eqn{\Delta t / 2}. Values that fall into that range
+(the "cone of influence") are removed if \code{rm_coi = TRUE}.
+The phase coherence (see \code{phase}) is derived from wavelet coefficients
+that lie further apart in time, so its cone of influence is wider
+(\eqn{3 \frac{\Sigma}{f}} instead of \eqn{2 \frac{\Sigma}{f}}).}
+
 \item{max_batch_size}{The maximal batch size (number of input samples) that is used for
 splitting up the input sequence. This limits the memory that is needed
-while processing a batch, which is roughly
-\deqn{50 + 16 \cdot \frac{n_{freqs}}{k}}{50 + 16 * n_freqs / k}
-bytes per input sample, where \eqn{k = x_{sample\_freq} / y_{sample\_freq}}
-is the number of input samples that are pooled into one output sample:
-about 50 bytes are needed for the transform itself, the rest for the
-output of the batch (and a temporary copy of it), three times as much with
-\code{phase = TRUE}.
-The default is the largest power of two for which this amounts to at
-most about 500 MB. (The Fourier transforms are fastest for powers of two,
-other sizes are zero-padded to the next power of two, which also increases
-the memory needed for the transform.)
+for the transform, which is up to about 45 bytes per sample of a batch (in
+addition to the memory for the signal and for the result).
+The default, \eqn{2^{23}} samples, amounts to less than 400 MB.
+Powers of two are the best choice: other sizes are zero-padded to the
+next power of two. Values above \eqn{2^{30}} are treated as \eqn{2^{30}}.
 
-Independent of the batch size, the outputs of all batches are kept and
-finally joined, which needs about twice the memory of the final result.
+Signals that are not longer than \code{max_batch_size} are processed in one go.
 
-The actual batch size is the largest batch size that is not larger than
-\code{max_batch_size} and compatible with the requested \code{y_sample_freq}.
-Each batch loses about \code{4 * sigma * x_sample_freq / freq_begin} samples
-(\code{6 * sigma * x_sample_freq / freq_begin} with \code{phase = TRUE}) to
-boundary effects, so for low values of \code{freq_begin}, increase the batch
-size as far as your memory allows (see also the loss ratio reported with
-\code{progress_bar = TRUE}).}
+Consecutive batches overlap by about \code{8 * sigma * x_sample_freq / freq_begin}
+samples (\code{10 * sigma * x_sample_freq / freq_begin} with \code{phase = TRUE}), so for
+low values of \code{freq_begin}, increase the batch size as far as your memory
+allows (see also the loss ratio reported with \code{progress_bar = TRUE}).
+An error is raised if the batch size is not larger than the overlap.}
 
 \item{n_threads}{Number of threads used by the computation, if supported by your platform.
 Defaults to 2 threads (to accommodate CRAN requirements).
@@ -121,24 +125,18 @@ operations. Setting \code{progress_bar = TRUE} enables printing a progress
 bar to the console, printing the "loss ratio" and the number of batches.
 The loss ratio is a number
 between 0 and 1 and indicates how much of the batch computation has to be
-thrown away due to boundary artefacts. The higher the batch size the smaller
+thrown away since batches overlap. The higher the batch size the smaller
 the loss ratio will be.
 Defaults to \code{FALSE}.}
 }
 \value{
-The scalogram, a numeric real-valued matrix with dimensions roughly
-\code{dim ~ c(length(x) * y_sample_freq / x_sample_freq, n_freqs)}.
-The exact length of the output depends on boundary effect details.
-This matrix is wrapped into a S3-class "fcwtr_scalogram" so that plotting and
-coercion functions can be used conveniently.
+The scalogram, in the same form as returned by \code{\link[=fcwt]{fcwt()}}.
 }
 \description{
 Performs a fast continuous wavelet transform on long sequences by sequentially
 processing chunks (batches) of the input signal.
-This is only useful for very long signals that cannot be processed by
-\code{\link[=fcwt]{fcwt()}} in one go.
-It should not be used on short signals since boundary artefacts are
-automatically discarded (and those potentially dominate for short signals).
+The result is the same as the one of \code{\link[=fcwt]{fcwt()}} (up to small numerical
+differences), but signals of any length can be processed, with limited memory.
 }
 \details{
 \code{\link[=fcwt]{fcwt()}} computes the result frequency by frequency and averages over time
@@ -150,14 +148,17 @@ zero-padded to the next power of two), and the signal length is limited to
 \eqn{2^{30}} samples. For instance, a recording of 24 hours at a sampling
 rate of 44100 Hz has about \eqn{3.8 \cdot 10^9} samples.
 
-This function splits up the input sequence into overlapping batches,
-processes each batch separately with \code{\link[=fcwt]{fcwt()}}, removes the boundary
-artefacts of each batch, and joins the outputs together.
+This function splits up the input sequence into overlapping batches and
+transforms each batch separately. The parts of a batch that are affected by
+its (artificial) boundaries are discarded: they are covered by the
+neighboring batches. So the output has the same dimensions as the output of
+\code{\link[=fcwt]{fcwt()}}, and only the boundaries of the whole signal lead to
+boundary effects (see \code{rm_coi}).
 
-Attention: In contrast to \code{\link[=fcwt]{fcwt()}} boundary artefacts are automatically removed,
-so some information at the beginning and the end of the
-sequence is lost. (The amount depends on the lowest frequency \code{freq_begin},
-since low-frequency wavelets are spread out the most in time.)
+The remaining differences to \code{\link[=fcwt]{fcwt()}} are typically below 0.1\%. They are larger
+(single values can deviate by a few percent) for frequencies very close to the
+Nyquist frequency \code{x_sample_freq / 2}: there, the wavelet is cut off in the
+frequency domain, so it is not well localized in time.
 }
 \examples{
 fcwt_batch(

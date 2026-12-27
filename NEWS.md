@@ -4,6 +4,10 @@
 
 -   `fcwt()`, `fcwt_batch()`: when pooling several input samples into one output sample (`y_sample_freq` lower than `x_sample_freq`), the modulus is now pooled as root mean square, `sqrt(mean(|W|^2))`, instead of the arithmetic mean of `|W|`. For a steady tone both agree; for noise and transient signals the values increase (by about 13% for white noise). The plotting functions pool in the same way.
 
+-   `fcwt_batch()` now returns the same result as `fcwt()` (up to small numerical differences): time slices at the beginning and the end of the signal are no longer cut off. As in `fcwt()`, only the values that are affected by the boundaries are set to `NA`, which can be turned off with the new argument `rm_coi = FALSE`.
+
+-   `fcwt_batch()`: `max_batch_size` defaults to `2^23` samples. Batches overlap more than before, which increases the accuracy at the seams, so the minimal batch size for a given `freq_begin` is larger. Signals that fit into a single batch are always processed in one go, regardless of `freq_begin`.
+
 ## New features
 
 -   `fcwt()`, `fcwt_batch()`: with `phase = TRUE`, phase information is returned in addition to the modulus: the instantaneous frequency (energy-weighted mean frequency of each output window, which can be far more precise than the frequency resolution of the wavelet) and a phase coherence (how steadily the phase advances within the window). The result is then a three-dimensional array with the layers `"modulus"`, `"inst_freq"` and `"coherence"`. `as.data.frame()` / `as_tibble()` gain the corresponding columns, and `plot()` / `autoplot()` a `layer` argument.
