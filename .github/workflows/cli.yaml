@@ -2,7 +2,8 @@
 #
 # The archives can be downloaded from each run ("Artifacts"). When a tag v* is
 # pushed, they are also attached to the GitHub release of this tag. (If there is
-# no such release yet, a draft is created.)
+# no such release yet, a draft is created.) The section of cli/NEWS.md for this
+# version is added to the text of the release.
 on:
   push:
     branches: [main, master]
@@ -87,7 +88,7 @@ jobs:
         run: |
           dir="fcwtr-${{ matrix.config.name }}"
           mkdir "$dir"
-          cp cli/README.md cli/fcwtr.1 LICENSE.md LICENSE.note "$dir/"
+          cp cli/README.md cli/NEWS.md cli/fcwtr.1 LICENSE.md LICENSE.note "$dir/"
           if [ "$RUNNER_OS" = Windows ]; then
             cp cli/fcwtr.exe "$dir/"
             zip -r "$dir.zip" "$dir"
@@ -112,6 +113,8 @@ jobs:
       contents: write
 
     steps:
+      - uses: actions/checkout@v6
+
       - uses: actions/download-artifact@v8
         with:
           path: files
@@ -127,3 +130,29 @@ jobs:
           gh release view "$TAG" > /dev/null 2>&1 ||
             gh release create "$TAG" --draft --verify-tag --title "fCWTr ${TAG#v}"
           gh release upload "$TAG" files/* --clobber
+
+      # The programs are already attached: problems here must not matter.
+      - name: Add the changes to the release text
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # prints the section of cli/NEWS.md with this heading
+          section() {
+            awk -v heading="# fcwtr $1" '/^# / { on = ($0 == heading); next } on' cli/NEWS.md
+          }
+          news="$(section "${TAG#v}")"
+          # (in case the heading was not changed for the release)
+          [ -n "$news" ] || news="$(section "(development version)")"
+
+          gh release view "$TAG" --json body --jq .body > notes.md
+          if [ -z "$news" ]; then
+            echo "No changes of fcwtr in this version."
+          elif grep -qF '<!-- fcwtr -->' notes.md; then
+            echo "The release text already contains the changes (repeated run)."
+          else
+            printf '\n<!-- fcwtr -->\n## Command line tool fcwtr\n\n%s\n' "$news" >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          fi
