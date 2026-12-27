@@ -588,6 +588,15 @@ as.matrix.fcwtr_scalogram <- function(x, ...) {
   )
 }
 
+# amplitudes in decibels relative to the maximum, limited to `db_range`
+to_db <- function(x, db_range) {
+  max_x <- max(x, 0, na.rm = TRUE)
+  # (silence: avoid 0 / 0)
+  db <- if (max_x > 0) 20 * log10(x / max_x) else ifelse(is.na(x), NA_real_, -Inf)
+
+  pmax(db, -db_range)
+}
+
 #' Scalogram plotting
 #'
 #' Plots the scalogram resulting from [fcwt()].
@@ -616,10 +625,11 @@ as.matrix.fcwtr_scalogram <- function(x, ...) {
 #'
 #' plot(res, time_unit = "ms")
 plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz",
-                                 transf = identity,
+                                 transf = NULL,
                                  layer = c("modulus", "inst_freq", "coherence"),
+                                 db_range = 40,
                                  ...) {
-  print(autoplot.fcwtr_scalogram(x, n, time_unit, freq_unit, transf, layer, ...))
+  print(autoplot.fcwtr_scalogram(x, n, time_unit, freq_unit, transf, layer, db_range, ...))
 }
 
 #' Create a ggplot object resembling a scalogram
@@ -644,6 +654,10 @@ plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz"
 #' @param transf
 #'  A function, taking a vector and returning a vector, that is used to
 #'  transform the scalogram values before plotting.
+#'  By default (`NULL`), the modulus is shown in decibels relative to its
+#'  maximum, `20 * log10(modulus / max(modulus))` (see also `db_range`); the
+#'  other layers are not transformed.
+#'  Use `transf = identity` to show the modulus on a linear scale.
 #' @param layer
 #'  Which quantity to plot: `"modulus"` (default), or, for scalograms with
 #'  phase information (`fcwt(..., phase = TRUE)`), `"inst_freq"` or
@@ -652,6 +666,12 @@ plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz"
 #'  Both phase quantities are meaningless where there is (almost) no signal,
 #'  so their tiles are faded out according to the modulus: the opacity is
 #'  `sqrt(modulus / max(modulus))`.
+#' @param db_range
+#'  Range of the color scale in decibels, if the modulus is shown in decibels
+#'  (see `transf`), otherwise ignored. Everything that is weaker than
+#'  `-db_range` is shown in the same color. Lower values lead to a cleaner
+#'  picture, higher values (e.g. 80) reveal weak components, but also noise and
+#'  the edges of the wavelets. Defaults to 40, i.e. a hundredth of the maximum.
 #' @param ...
 #'  Additional arguments are ignored.
 #' @return
@@ -675,10 +695,12 @@ plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz"
 #' @exportS3Method ggplot2::autoplot
 autoplot.fcwtr_scalogram <- function(object, n = 1000,
                                      time_unit = NULL, freq_unit = "Hz",
-                                     transf = identity,
+                                     transf = NULL,
                                      layer = c("modulus", "inst_freq", "coherence"),
+                                     db_range = 40,
                                      ...) {
   layer <- match.arg(layer)
+  stopifnot(is.numeric(db_range), length(db_range) == 1, db_range > 0)
   if (layer != "modulus" && !sc_has_phase(object)) {
     stop(
       "The scalogram does not contain phase information. ",
@@ -720,12 +742,24 @@ autoplot.fcwtr_scalogram <- function(object, n = 1000,
       coherence = df[["coherence"]]
     )
 
-  # transform the value if requested
-  df[["value"]] <- transf(df[["value"]])
+  # default: decibels for the modulus, no transformation for the other layers
+  use_db <- is.null(transf) && layer == "modulus"
+  if (use_db) {
+    df[["value"]] <- to_db(df[["value"]], db_range)
+  } else if (!is.null(transf)) {
+    df[["value"]] <- transf(df[["value"]])
+  }
 
   fill_scale <-
     switch(layer,
-      modulus = viridis::scale_fill_viridis(discrete = FALSE),
+      modulus =
+        if (use_db) {
+          viridis::scale_fill_viridis(
+            discrete = FALSE, name = "dB", limits = c(-db_range, 0)
+          )
+        } else {
+          viridis::scale_fill_viridis(discrete = FALSE)
+        },
       inst_freq = {
         # color range from the tiles with signal (not the faded ones),
         # symmetric around 0; values beyond are clamped

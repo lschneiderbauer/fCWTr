@@ -8,6 +8,8 @@
 
 -   `fcwt_batch()`: `max_batch_size` defaults to `2^23` samples. Batches overlap more than before, which increases the accuracy at the seams, so the minimal batch size for a given `freq_begin` is larger. Signals that fit into a single batch are always processed in one go, regardless of `freq_begin`.
 
+-   `plot()`, `autoplot()`: the modulus is now shown in decibels relative to its maximum, with a range of 40 dB (new argument `db_range`), so that weaker components are visible as well. Use `transf = identity` to get the previous linear scale.
+
 ## New features
 
 -   `fcwt()`, `fcwt_batch()`: with `phase = TRUE`, phase information is returned in addition to the modulus: the instantaneous frequency (energy-weighted mean frequency of each output window, which can be far more precise than the frequency resolution of the wavelet) and a phase coherence (how steadily the phase advances within the window). The result is then a three-dimensional array with the layers `"modulus"`, `"inst_freq"` and `"coherence"`. `as.data.frame()` / `as_tibble()` gain the corresponding columns, and `plot()` / `autoplot()` a `layer` argument.
