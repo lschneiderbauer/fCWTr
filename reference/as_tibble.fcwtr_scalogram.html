@@ -75,7 +75,8 @@ Note that this conversion has a significant run time cost.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble::tibble()</a></code> object representing the scalogram data with four columns:</p><dl><dt>time_index</dt>
+    <p>A <code><a href="https://tibble.tidyverse.org/reference/tibble.html" class="external-link">tibble::tibble()</a></code> object representing the scalogram data with four
+(six, with phase information) columns:</p><dl><dt>time_index</dt>
 <dd><p>An integer index uniquely identifying time slices,
 starting at 0.</p></dd>
 
@@ -92,7 +93,15 @@ magnitude of the values, and can be converted with
 <code>freq_begin</code> and <code>freq_end</code> arguments of <code><a href="fcwt.html">fcwt()</a></code>.</p></dd>
 
 <dt>value</dt>
-<dd><p>The fCWT result for the particular time-frequency combination.</p></dd>
+<dd><p>The fCWT result (modulus) for the particular time-frequency
+combination.</p></dd>
+
+<dt>inst_freq</dt>
+<dd><p>Only with phase information: the instantaneous frequency,
+in the same units as <code>freq</code>.</p></dd>
+
+<dt>coherence</dt>
+<dd><p>Only with phase information: the phase coherence.</p></dd>
 
 
 </dl></div>
@@ -116,12 +125,12 @@ it simply returns a <code><a href="https://tibble.tidyverse.org/reference/tibble
 <span class="r-out co"><span class="r-pr">#&gt;</span>    time_index  time   freq      value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>         <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span>  <span style="color: #949494;">[ms]</span>   <span style="color: #949494;">[Hz]</span>      <span style="color: #949494; font-style: italic;">&lt;dbl&gt;</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 1</span>          0 0     <span style="text-decoration: underline;">22</span>050. <span style="color: #BB0000;">NA</span>        </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>          1 0.363 <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">262</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>          2 0.726 <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">153</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 2</span>          1 0.363 <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">265</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 3</span>          2 0.726 <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">154</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 4</span>          3 1.09  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">108</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>          4 1.45  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">087</span>9</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>          5 1.81  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">076</span>2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>          6 2.18  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">068</span>6</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 5</span>          4 1.45  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">088</span>0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 6</span>          5 1.81  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">076</span>3</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 7</span>          6 2.18  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">068</span>7</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 8</span>          7 2.54  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">063</span>3</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;"> 9</span>          8 2.90  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">059</span>5</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">10</span>          9 3.27  <span style="text-decoration: underline;">22</span>050.  0.000<span style="text-decoration: underline;">056</span>5</span>

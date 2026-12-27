@@ -31,7 +31,8 @@ as_tibble(x, ...)
 
 A
 [`tibble::tibble()`](https://tibble.tidyverse.org/reference/tibble.html)
-object representing the scalogram data with four columns:
+object representing the scalogram data with four (six, with phase
+information) columns:
 
 - time_index:
 
@@ -54,7 +55,17 @@ object representing the scalogram data with four columns:
 
 - value:
 
-  The fCWT result for the particular time-frequency combination.
+  The fCWT result (modulus) for the particular time-frequency
+  combination.
+
+- inst_freq:
+
+  Only with phase information: the instantaneous frequency, in the same
+  units as `freq`.
+
+- coherence:
+
+  Only with phase information: the phase coherence.
 
 ## Details
 
@@ -79,12 +90,12 @@ fcwt(
 #>    time_index  time   freq      value
 #>         <dbl>  [ms]   [Hz]      <dbl>
 #>  1          0 0     22050. NA        
-#>  2          1 0.363 22050.  0.000262 
-#>  3          2 0.726 22050.  0.000153 
+#>  2          1 0.363 22050.  0.000265 
+#>  3          2 0.726 22050.  0.000154 
 #>  4          3 1.09  22050.  0.000108 
-#>  5          4 1.45  22050.  0.0000879
-#>  6          5 1.81  22050.  0.0000762
-#>  7          6 2.18  22050.  0.0000686
+#>  5          4 1.45  22050.  0.0000880
+#>  6          5 1.81  22050.  0.0000763
+#>  7          6 2.18  22050.  0.0000687
 #>  8          7 2.54  22050.  0.0000633
 #>  9          8 2.90  22050.  0.0000595
 #> 10          9 3.27  22050.  0.0000565

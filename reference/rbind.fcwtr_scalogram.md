@@ -56,7 +56,7 @@ print(res)
 #>   o Relative frequency resolution:  0.127324 
 #> * Time/frequency matrix summary
 #>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max.       NAs 
-#> 3.366e-06 1.305e-05 1.412e-04 2.837e-03 2.391e-03 4.841e-02       114 
+#> 3.368e-06 1.401e-05 1.848e-04 2.978e-03 2.543e-03 4.952e-02       114 
 
 # doubled scalogram
 res_doubled <- rbind(res, res)
@@ -73,5 +73,5 @@ print(res_doubled)
 #>   o Relative frequency resolution:  0.127324 
 #> * Time/frequency matrix summary
 #>      Min.   1st Qu.    Median      Mean   3rd Qu.      Max.       NAs 
-#> 3.366e-06 1.269e-05 1.412e-04 2.837e-03 2.423e-03 4.841e-02       228 
+#> 3.368e-06 1.381e-05 1.848e-04 2.978e-03 2.583e-03 4.952e-02       228 
 ```

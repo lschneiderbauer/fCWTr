@@ -12,6 +12,7 @@ autoplot(
   time_unit = NULL,
   freq_unit = "Hz",
   transf = identity,
+  layer = c("modulus", "inst_freq", "coherence"),
   ...
 )
 ```
@@ -52,6 +53,16 @@ autoplot(
 
   A function, taking a vector and returning a vector, that is used to
   transform the scalogram values before plotting.
+
+- layer:
+
+  Which quantity to plot: `"modulus"` (default), or, for scalograms with
+  phase information (`fcwt(..., phase = TRUE)`), `"inst_freq"` or
+  `"coherence"`. The instantaneous frequency is shown as relative
+  deviation from the frequency of the band, `inst_freq / freq - 1`. Both
+  phase quantities are meaningless where there is (almost) no signal, so
+  their tiles are faded out according to the modulus: the opacity is
+  `sqrt(modulus / max(modulus))`.
 
 - ...:
 

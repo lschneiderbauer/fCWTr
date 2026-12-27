@@ -8,9 +8,13 @@
 </script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"><link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet"><script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"><link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"><script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Convert the scalogram matrix to a data frame — as.data.frame.fcwtr_scalogram"><meta name="description" content="Internally, the scalogram resulting from fcwt() is represented by
 a numeric matrix(). This method converts this matrix into a
 data.frame() in long format, with one row per matrix entry.
+With phase information (fcwt(..., phase = TRUE)), the additional
+columns inst_freq and coherence hold the other layers.
 Note that this conversion has a significant run time cost."><meta property="og:description" content="Internally, the scalogram resulting from fcwt() is represented by
 a numeric matrix(). This method converts this matrix into a
 data.frame() in long format, with one row per matrix entry.
+With phase information (fcwt(..., phase = TRUE)), the additional
+columns inst_freq and coherence hold the other layers.
 Note that this conversion has a significant run time cost."><meta property="og:image" content="https://lschneiderbauer.github.io/fCWTr/logo.svg"></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
@@ -52,6 +56,8 @@ Note that this conversion has a significant run time cost."><meta property="og:i
     <p>Internally, the scalogram resulting from <code><a href="fcwt.html">fcwt()</a></code> is represented by
 a numeric <code><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix()</a></code>. This method converts this matrix into a
 <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame()</a></code> in long format, with one row per matrix entry.
+With phase information (<code>fcwt(..., phase = TRUE)</code>), the additional
+columns <code>inst_freq</code> and <code>coherence</code> hold the other layers.
 Note that this conversion has a significant run time cost.</p>
     </div>
 
@@ -75,7 +81,8 @@ Note that this conversion has a significant run time cost.</p>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame()</a></code> object representing the scalogram data with four columns:</p><dl><dt>time_index</dt>
+    <p>A <code><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame()</a></code> object representing the scalogram data with four
+(six, with phase information) columns:</p><dl><dt>time_index</dt>
 <dd><p>An integer index uniquely identifying time slices,
 starting at 0.</p></dd>
 
@@ -92,7 +99,15 @@ magnitude of the values, and can be converted with
 <code>freq_begin</code> and <code>freq_end</code> arguments of <code><a href="fcwt.html">fcwt()</a></code>.</p></dd>
 
 <dt>value</dt>
-<dd><p>The fCWT result for the particular time-frequency combination.</p></dd>
+<dd><p>The fCWT result (modulus) for the particular time-frequency
+combination.</p></dd>
+
+<dt>inst_freq</dt>
+<dd><p>Only with phase information: the instantaneous frequency,
+in the same units as <code>freq</code>.</p></dd>
+
+<dt>coherence</dt>
+<dd><p>Only with phase information: the phase coherence.</p></dd>
 
 
 </dl></div>
@@ -108,11 +123,11 @@ magnitude of the values, and can be converted with
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   time_index           time       freq        value</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1          0 0.0000000 [ms] 22050 [Hz]           NA</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 2          1 0.3628118 [ms] 22050 [Hz] 2.616390e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 3          2 0.7256236 [ms] 22050 [Hz] 1.527935e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 4          3 1.0884354 [ms] 22050 [Hz] 1.081133e-04</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 5          4 1.4512472 [ms] 22050 [Hz] 8.788526e-05</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> 6          5 1.8140590 [ms] 22050 [Hz] 7.622579e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2          1 0.3628118 [ms] 22050 [Hz] 2.651171e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3          2 0.7256236 [ms] 22050 [Hz] 1.540804e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4          3 1.0884354 [ms] 22050 [Hz] 1.084047e-04</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5          4 1.4512472 [ms] 22050 [Hz] 8.798724e-05</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6          5 1.8140590 [ms] 22050 [Hz] 7.627161e-05</span>
 <span class="r-in"><span></span></span>
 </code></pre></div>
     </div>

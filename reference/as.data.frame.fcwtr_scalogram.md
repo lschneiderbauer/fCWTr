@@ -6,7 +6,9 @@ represented by a numeric
 [`matrix()`](https://rdrr.io/r/base/matrix.html). This method converts
 this matrix into a
 [`data.frame()`](https://rdrr.io/r/base/data.frame.html) in long format,
-with one row per matrix entry. Note that this conversion has a
+with one row per matrix entry. With phase information
+(`fcwt(..., phase = TRUE)`), the additional columns `inst_freq` and
+`coherence` hold the other layers. Note that this conversion has a
 significant run time cost.
 
 ## Usage
@@ -30,7 +32,8 @@ as.data.frame(x, ...)
 ## Value
 
 A [`data.frame()`](https://rdrr.io/r/base/data.frame.html) object
-representing the scalogram data with four columns:
+representing the scalogram data with four (six, with phase information)
+columns:
 
 - time_index:
 
@@ -53,7 +56,17 @@ representing the scalogram data with four columns:
 
 - value:
 
-  The fCWT result for the particular time-frequency combination.
+  The fCWT result (modulus) for the particular time-frequency
+  combination.
+
+- inst_freq:
+
+  Only with phase information: the instantaneous frequency, in the same
+  units as `freq`.
+
+- coherence:
+
+  Only with phase information: the phase coherence.
 
 ## Examples
 
@@ -67,9 +80,9 @@ fcwt(
   head()
 #>   time_index           time       freq        value
 #> 1          0 0.0000000 [ms] 22050 [Hz]           NA
-#> 2          1 0.3628118 [ms] 22050 [Hz] 2.616390e-04
-#> 3          2 0.7256236 [ms] 22050 [Hz] 1.527935e-04
-#> 4          3 1.0884354 [ms] 22050 [Hz] 1.081133e-04
-#> 5          4 1.4512472 [ms] 22050 [Hz] 8.788526e-05
-#> 6          5 1.8140590 [ms] 22050 [Hz] 7.622579e-05
+#> 2          1 0.3628118 [ms] 22050 [Hz] 2.651171e-04
+#> 3          2 0.7256236 [ms] 22050 [Hz] 1.540804e-04
+#> 4          3 1.0884354 [ms] 22050 [Hz] 1.084047e-04
+#> 5          4 1.4512472 [ms] 22050 [Hz] 8.798724e-05
+#> 6          5 1.8140590 [ms] 22050 [Hz] 7.627161e-05
 ```

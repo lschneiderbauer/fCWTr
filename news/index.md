@@ -2,6 +2,35 @@
 
 ## fCWTr (development version)
 
+### Breaking changes
+
+- [`fcwt()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt.md),
+  [`fcwt_batch()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt_batch.md):
+  when pooling several input samples into one output sample
+  (`y_sample_freq` lower than `x_sample_freq`), the modulus is now
+  pooled as root mean square, `sqrt(mean(|W|^2))`, instead of the
+  arithmetic mean of `|W|`. For a steady tone both agree; for noise and
+  transient signals the values increase (by about 13% for white noise).
+  The plotting functions pool in the same way.
+
+### New features
+
+- [`fcwt()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt.md),
+  [`fcwt_batch()`](https://lschneiderbauer.github.io/fCWTr/reference/fcwt_batch.md):
+  with `phase = TRUE`, phase information is returned in addition to the
+  modulus: the instantaneous frequency (energy-weighted mean frequency
+  of each output window, which can be far more precise than the
+  frequency resolution of the wavelet) and a phase coherence (how
+  steadily the phase advances within the window). The result is then a
+  three-dimensional array with the layers `"modulus"`, `"inst_freq"` and
+  `"coherence"`.
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html) /
+  [`as_tibble()`](https://tibble.tidyverse.org/reference/as_tibble.html)
+  gain the corresponding columns, and
+  [`plot()`](https://rdrr.io/r/graphics/plot.default.html) /
+  [`autoplot()`](https://ggplot2.tidyverse.org/reference/autoplot.html)
+  a `layer` argument.
+
 ## fCWTr 0.4.1
 
 CRAN release: 2026-11-13

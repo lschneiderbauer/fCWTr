@@ -1,7 +1,8 @@
 # Extract the data matrix from a scalogram
 
 Strips attributes and class from a scalogram object to retrieve a pure
-matrix.
+matrix. For a scalogram with phase information
+(`fcwt(..., phase = TRUE)`), this is the modulus.
 
 ## Usage
 

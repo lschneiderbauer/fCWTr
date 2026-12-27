@@ -119,7 +119,7 @@
 <div class="section level2">
 <h2 id="example">Example<a class="anchor" aria-label="anchor" href="#example"></a>
 </h2>
-<p>This is a basic example where the continuous wavelet transform of a sample signal is calculated. The result is inspected and plotted.</p>
+<p>This is a basic example where the continuous wavelet transform of a sample signal is calculated, including phase information. The result is inspected and plotted.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://lschneiderbauer.github.io/fCWTr/">fCWTr</a></span><span class="op">)</span></span>
 <span></span>
@@ -136,17 +136,21 @@
 <span>    freq_begin <span class="op">=</span> <span class="fu"><a href="reference/u.html">u</a></span><span class="op">(</span><span class="fl">16</span>, <span class="st">"Hz"</span><span class="op">)</span>,</span>
 <span>    freq_end <span class="op">=</span> <span class="fu"><a href="reference/u.html">u</a></span><span class="op">(</span><span class="fl">2100</span>, <span class="st">"Hz"</span><span class="op">)</span>,</span>
 <span>    n_freqs <span class="op">=</span> <span class="fl">200</span>,</span>
-<span>    freq_scale <span class="op">=</span> <span class="st">"linear"</span></span>
+<span>    freq_scale <span class="op">=</span> <span class="st">"linear"</span>,</span>
+<span>    phase <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span>  <span class="op">)</span></span>
 <span></span>
-<span><span class="co"># The result is a numeric matrix with time and frequency dimension</span></span>
+<span><span class="co"># The result is a numeric array with time and frequency dimension,</span></span>
+<span><span class="co"># and a layer dimension (modulus, instantaneous frequency, coherence).</span></span>
+<span><span class="co"># (Without `phase = TRUE`, it is a time x frequency matrix of the modulus.)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/dim.html" class="external-link">dim</a></span><span class="op">(</span><span class="va">output</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] 137 200</span></span>
+<span><span class="co">#&gt; [1] 137 200   3</span></span>
 <span></span>
 <span><span class="co"># Some meta data is recorded too</span></span>
 <span><span class="va">output</span></span>
 <span><span class="co">#&gt; _Scalogram_</span></span>
 <span><span class="co">#&gt; * (Time/Frequency) dimension:  ( 137 , 200 )</span></span>
+<span><span class="co">#&gt; * Layers: modulus, inst_freq, coherence</span></span>
 <span><span class="co">#&gt; * Sampling rate: 1 [kHz]</span></span>
 <span><span class="co">#&gt; * Frequency scale: 16 [Hz] - 2100 [Hz], linear</span></span>
 <span><span class="co">#&gt; * Time offset: 0 [s] </span></span>
@@ -154,30 +158,62 @@
 <span><span class="co">#&gt;   o Time resolution at  16 [Hz] :  1.25 [s] </span></span>
 <span><span class="co">#&gt;   o Time resolution at  2100 [Hz] :  9.52381 [ms] </span></span>
 <span><span class="co">#&gt;   o Relative frequency resolution:  0.127324 </span></span>
-<span><span class="co">#&gt; * Time/frequency matrix summary</span></span>
+<span><span class="co">#&gt; * Time/frequency matrix summary: modulus</span></span>
 <span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.    NA's </span></span>
-<span><span class="co">#&gt;  0.0000  0.0001  0.0011  0.1267  0.0339  2.8194    6671</span></span></code></pre></div>
+<span><span class="co">#&gt;  0.0000  0.0001  0.0011  0.1268  0.0339  2.8194    6671 </span></span>
+<span><span class="co">#&gt; * Time/frequency matrix summary: inst_freq</span></span>
+<span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.    NA's </span></span>
+<span><span class="co">#&gt;   112.4   798.4  1197.3  1211.5  1655.9  2382.5    6671 </span></span>
+<span><span class="co">#&gt; * Time/frequency matrix summary: coherence</span></span>
+<span><span class="co">#&gt;    Min. 1st Qu.  Median    Mean 3rd Qu.    Max.    NA's </span></span>
+<span><span class="co">#&gt;  0.0806  0.9953  0.9995  0.9838  1.0000  1.0000    9026</span></span></code></pre></div>
 <p>The result can also be converted into a data frame:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/as.data.frame.html" class="external-link">as.data.frame</a></span><span class="op">(</span><span class="va">output</span><span class="op">)</span> <span class="op">|&gt;</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="fl">10</span><span class="op">)</span></span>
-<span><span class="co">#&gt;    time_index   time      freq        value</span></span>
-<span><span class="co">#&gt; 1           0 0 [ms] 2100 [Hz]           NA</span></span>
-<span><span class="co">#&gt; 2           1 1 [ms] 2100 [Hz]           NA</span></span>
-<span><span class="co">#&gt; 3           2 2 [ms] 2100 [Hz]           NA</span></span>
-<span><span class="co">#&gt; 4           3 3 [ms] 2100 [Hz]           NA</span></span>
-<span><span class="co">#&gt; 5           4 4 [ms] 2100 [Hz] 3.326482e-03</span></span>
-<span><span class="co">#&gt; 6           5 5 [ms] 2100 [Hz] 1.388348e-03</span></span>
-<span><span class="co">#&gt; 7           6 6 [ms] 2100 [Hz] 4.916695e-04</span></span>
-<span><span class="co">#&gt; 8           7 7 [ms] 2100 [Hz] 1.552785e-04</span></span>
-<span><span class="co">#&gt; 9           8 8 [ms] 2100 [Hz] 5.435228e-05</span></span>
-<span><span class="co">#&gt; 10          9 9 [ms] 2100 [Hz] 3.173394e-05</span></span></code></pre></div>
+<span><span class="co">#&gt;    time_index   time      freq        value     inst_freq coherence</span></span>
+<span><span class="co">#&gt; 1           0 0 [ms] 2100 [Hz]           NA       NA [Hz]        NA</span></span>
+<span><span class="co">#&gt; 2           1 1 [ms] 2100 [Hz]           NA       NA [Hz]        NA</span></span>
+<span><span class="co">#&gt; 3           2 2 [ms] 2100 [Hz]           NA       NA [Hz]        NA</span></span>
+<span><span class="co">#&gt; 4           3 3 [ms] 2100 [Hz]           NA       NA [Hz]        NA</span></span>
+<span><span class="co">#&gt; 5           4 4 [ms] 2100 [Hz] 3.411506e-03 2095.257 [Hz]        NA</span></span>
+<span><span class="co">#&gt; 6           5 5 [ms] 2100 [Hz] 1.440355e-03 2094.897 [Hz]        NA</span></span>
+<span><span class="co">#&gt; 7           6 6 [ms] 2100 [Hz] 5.160864e-04 2093.478 [Hz]        NA</span></span>
+<span><span class="co">#&gt; 8           7 7 [ms] 2100 [Hz] 1.636461e-04 2086.992 [Hz] 0.9996087</span></span>
+<span><span class="co">#&gt; 9           8 8 [ms] 2100 [Hz] 5.591687e-05 2068.372 [Hz] 0.9999684</span></span>
+<span><span class="co">#&gt; 10          9 9 [ms] 2100 [Hz] 3.181690e-05 2071.137 [Hz] 0.9991412</span></span></code></pre></div>
 <p>We can also directly plot the resulting scalogram:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">output</span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-example_plot-1.png" alt="" width="100%"></p>
-<p>For long sequences, the required memory can exceed your available local memory. In this case it can be useful to reduce the time resolution of the result and process the data in batches. This can be done with <code><a href="reference/fcwt_batch.html">fcwt_batch()</a></code>. In case the batch size is not explicitly provided, some heuristics are used to determine a batch size automatically:</p>
+<p>The phase information can be plotted as well. The instantaneous frequency is shown as deviation from the frequency of the band: bands just above a sine wave report a lower frequency (the one of the sine wave), bands just below a higher one. Tiles without (much) signal are faded out, since their phase carries no meaning.</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">output</span>, layer <span class="op">=</span> <span class="st">"inst_freq"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-example_plot_inst_freq-1.png" alt="" width="100%"></p>
+<p>The phase coherence tells how steadily the phase advances within each output time step: close to 1 for a steady oscillation, around 0.5 for noise. This distinction needs output time steps that are long compared to the wavelets (otherwise even noise looks steady), so here we look at sine waves in noise with a low output sampling rate:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">t</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fl">4</span> <span class="op">*</span> <span class="fl">8000</span><span class="op">)</span> <span class="op">/</span> <span class="fl">8000</span> <span class="co"># 4 s at 8 kHz</span></span>
+<span></span>
+<span><span class="va">noisy_signal</span> <span class="op">&lt;-</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">t</span><span class="op">)</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="fl">1000</span> <span class="op">*</span> <span class="va">t</span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/ifelse.html" class="external-link">ifelse</a></span><span class="op">(</span><span class="va">t</span> <span class="op">&gt;</span> <span class="fl">1</span> <span class="op">&amp;</span> <span class="va">t</span> <span class="op">&lt;</span> <span class="fl">3</span>, <span class="fl">0.5</span> <span class="op">*</span> <span class="fu"><a href="https://rdrr.io/r/base/Trig.html" class="external-link">sin</a></span><span class="op">(</span><span class="fl">2</span> <span class="op">*</span> <span class="va">pi</span> <span class="op">*</span> <span class="fl">440</span> <span class="op">*</span> <span class="va">t</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span></span>
+<span></span>
+<span><span class="fu"><a href="reference/fcwt.html">fcwt</a></span><span class="op">(</span></span>
+<span>  <span class="va">noisy_signal</span>,</span>
+<span>  x_sample_freq <span class="op">=</span> <span class="fu"><a href="reference/u.html">u</a></span><span class="op">(</span><span class="fl">8</span>, <span class="st">"kHz"</span><span class="op">)</span>,</span>
+<span>  sigma <span class="op">=</span> <span class="fl">8</span>,</span>
+<span>  y_sample_freq <span class="op">=</span> <span class="fu"><a href="reference/u.html">u</a></span><span class="op">(</span><span class="fl">5</span>, <span class="st">"Hz"</span><span class="op">)</span>,</span>
+<span>  freq_begin <span class="op">=</span> <span class="fu"><a href="reference/u.html">u</a></span><span class="op">(</span><span class="fl">250</span>, <span class="st">"Hz"</span><span class="op">)</span>,</span>
+<span>  freq_end <span class="op">=</span> <span class="fu"><a href="reference/u.html">u</a></span><span class="op">(</span><span class="fl">2000</span>, <span class="st">"Hz"</span><span class="op">)</span>,</span>
+<span>  n_freqs <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>  phase <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span><span class="op">)</span> <span class="op">|&gt;</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span>layer <span class="op">=</span> <span class="st">"coherence"</span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-example_plot_coherence-1.png" alt="" width="100%"></p>
+<p>For long sequences, the required memory can exceed your available local memory. In this case it can be useful to reduce the time resolution of the result and process the data in batches. This can be done with <code><a href="reference/fcwt_batch.html">fcwt_batch()</a></code>. In case the batch size is not explicitly provided, some heuristics are used to determine a batch size automatically:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">batch_result</span> <span class="op">&lt;-</span></span>
 <span>  <span class="fu"><a href="reference/fcwt_batch.html">fcwt_batch</a></span><span class="op">(</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="va">ts_sin_sin</span>, <span class="fl">5</span><span class="op">)</span>,</span>
