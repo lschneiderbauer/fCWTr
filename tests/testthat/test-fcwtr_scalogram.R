@@ -223,3 +223,27 @@ test_that("`agg()` gives the same result as c++ aggregation", {
     agg1, agg2
   )
 })
+
+test_that("the modulus is plotted in decibels by default", {
+  expect_equal(to_db(c(1, 0.1, 1e-3, 1e-9, 0, NA), 80), c(0, -20, -60, -80, -80, NA))
+  expect_equal(to_db(c(0, NA), 80), c(-80, NA))
+  expect_equal(to_db(c(NA_real_, NA), 80), c(NA_real_, NA))
+
+  skip_if_not_installed("ggplot2")
+  skip_if_not_installed("viridis")
+
+  sc <- fcwt(ts_sin_440[1:4000], x_sample_freq = 44100, y_sample_freq = 4410,
+             freq_begin = 50, freq_end = 1000, n_freqs = 10, sigma = 1)
+  m <- c(as.matrix(sc))
+
+  expect_equal(ggplot2::autoplot(sc)$data$value, to_db(m, 40))
+  expect_equal(ggplot2::autoplot(sc, db_range = 60)$data$value, to_db(m, 60))
+  expect_error(ggplot2::autoplot(sc, db_range = 0))
+  expect_equal(ggplot2::autoplot(sc, transf = identity)$data$value, m)
+  expect_equal(ggplot2::autoplot(sc, transf = sqrt)$data$value, sqrt(m))
+
+  # signals without any energy
+  silence <- fcwt(numeric(4000), x_sample_freq = 44100, y_sample_freq = 4410,
+                  freq_begin = 50, freq_end = 1000, n_freqs = 10, sigma = 1)
+  expect_no_error(ggplot2::ggplot_build(ggplot2::autoplot(silence)))
+})

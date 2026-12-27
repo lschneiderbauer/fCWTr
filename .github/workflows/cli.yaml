@@ -1,0 +1,158 @@
+# Builds and tests the command line tool (folder cli).
+#
+# The archives can be downloaded from each run ("Artifacts"). When a tag v* is
+# pushed, they are also attached to the GitHub release of this tag. (If there is
+# no such release yet, a draft is created.) The section of cli/NEWS.md for this
+# version is added to the text of the release.
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+    paths: ['cli/**', 'src/**', '.github/workflows/cli.yaml']
+  pull_request:
+    paths: ['cli/**', 'src/**', '.github/workflows/cli.yaml']
+  workflow_dispatch:
+
+name: cli.yaml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ${{ matrix.config.os }}
+
+    name: ${{ matrix.config.name }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        config:
+          # AVX is available on practically all x86 processors since 2013
+          - {name: linux-x86_64,   os: ubuntu-latest,    make: 'LDFLAGS=-static ARCHFLAGS=-mavx'}
+          - {name: linux-arm64,    os: ubuntu-24.04-arm, make: 'LDFLAGS=-static ARCHFLAGS='}
+          # (the macOS version is also the minimum version needed to run the program:
+          # keep cli/README.md up to date)
+          - {name: macos-arm64,    os: macos-26,         make: 'ARCHFLAGS='}
+          - {name: macos-x86_64,   os: macos-15-intel,   make: 'ARCHFLAGS=-mavx'}
+          - {name: windows-x86_64, os: windows-latest,   make: 'LDFLAGS=-static ARCHFLAGS=-mavx'}
+
+    defaults:
+      run:
+        shell: ${{ matrix.config.os == 'windows-latest' && 'msys2 {0}' || 'bash' }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libfftw3-dev
+
+      - name: Install dependencies (macOS)
+        if: runner.os == 'macOS'
+        run: brew install fftw libomp pkg-config
+
+      - name: Install dependencies (Windows)
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          install: make zip mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-fftw mingw-w64-ucrt-x86_64-pkgconf
+
+      # Homebrew's libraries are not available on other computers: link FFTW
+      # statically (the Makefile does the same for libomp)
+      - name: Use static FFTW (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          lib="$(brew --prefix fftw)/lib"
+          mkdir "$RUNNER_TEMP/static"
+          cp "$lib"/libfftw3f*.a "$RUNNER_TEMP/static/"
+          echo "FFTW_STATIC=FFTW_LIBS=-L$RUNNER_TEMP/static -lfftw3f" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: make -C cli ${{ matrix.config.make }} ${FFTW_STATIC:+"$FFTW_STATIC"}
+
+      - name: Test
+        run: make -C cli check ${{ matrix.config.make }} ${FFTW_STATIC:+"$FFTW_STATIC"}
+
+      # The program must only depend on libraries of the operating system.
+      - name: Check dependencies
+        run: |
+          case "$RUNNER_OS" in
+            Linux)   file cli/fcwtr; file cli/fcwtr | grep -q 'statically linked' ;;
+            macOS)   otool -L cli/fcwtr; ! otool -L cli/fcwtr | tail -n +2 | grep -vE '^\s*(/usr/lib/|/System/)' ;;
+            Windows) ldd cli/fcwtr.exe; ! ldd cli/fcwtr.exe | grep -viE '/c/windows/' ;;
+          esac
+
+      - name: Package
+        run: |
+          dir="fcwtr-${{ matrix.config.name }}"
+          mkdir "$dir"
+          cp cli/README.md cli/NEWS.md cli/fcwtr.1 LICENSE.md LICENSE.note "$dir/"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp cli/fcwtr.exe "$dir/"
+            zip -r "$dir.zip" "$dir"
+          else
+            cp cli/fcwtr "$dir/"
+            tar czf "$dir.tar.gz" "$dir"
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fcwtr-${{ matrix.config.name }}
+          path: |
+            fcwtr-*.tar.gz
+            fcwtr-*.zip
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd files && sha256sum fcwtr-* > fcwtr-sha256sums.txt)
+          gh release view "$TAG" > /dev/null 2>&1 ||
+            gh release create "$TAG" --draft --verify-tag --title "fCWTr ${TAG#v}"
+          gh release upload "$TAG" files/* --clobber
+
+      # The programs are already attached: problems here must not matter.
+      - name: Add the changes to the release text
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # prints the section of cli/NEWS.md with this heading
+          section() {
+            awk -v heading="# fcwtr $1" '/^# / { on = ($0 == heading); next } on' cli/NEWS.md
+          }
+          news="$(section "${TAG#v}")"
+          # (in case the heading was not changed for the release)
+          [ -n "$news" ] || news="$(section "(development version)")"
+
+          gh release view "$TAG" --json body --jq .body > notes.md
+          if [ -z "$news" ]; then
+            echo "No changes of fcwtr in this version."
+          elif grep -qF '<!-- fcwtr -->' notes.md; then
+            echo "The release text already contains the changes (repeated run)."
+          else
+            printf '\n<!-- fcwtr -->\n## Command line tool fcwtr\n\n%s\n' "$news" >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
+          fi

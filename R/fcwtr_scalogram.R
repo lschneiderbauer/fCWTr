@@ -40,7 +40,7 @@ fcwtr_scalogram <- function(matrix, time_offset = u(0, "s"), sample_freq,
 # layers (third dimension) of a scalogram with phase information
 sc_layer_names <- c("modulus", "inst_freq", "coherence")
 
-# Half widths of the cone of influence, in units of the standard deviation
+# Half widths of the cone of influence (as in src/scalogram.cpp), in units of the standard deviation
 # sigma / f of the wavelet in time:
 # - the wavelet coefficients themselves (modulus, instantaneous frequency,
 #   whose lag of one sample is negligible): half the support of the wavelet,
@@ -48,30 +48,6 @@ sc_layer_names <- c("modulus", "inst_freq", "coherence")
 #   center: one more standard deviation.
 coi_width <- 2
 coi_width_coherence <- 3
-
-# Number of time slices at each boundary that lie inside the "cone of
-# influence" (and are therefore affected by boundary effects), for each
-# frequency (column) of a scalogram with `dim_t` time slices.
-#
-# The standard deviation of the Gaussian wave packet at frequency f is
-# sigma / f; we choose 4 sigma / f as the support of a wave packet, so
-# boundary effects are expected for time steps t (relative to the boundary,
-# in units of the sampling period) with t * f / sample_freq < 2 sigma
-# (`width` = 2).
-#
-# Computed column by column, so that only small temporary objects are needed
-# (the mask of the whole scalogram has the same size as the scalogram).
-coi_n_slices <- function(dim_t, sample_freq, freq_begin, freq_end, freq_scale,
-                         sigma, dim_f, width = coi_width) {
-  # frequencies in units of the sampling frequency
-  f_rel <- ddu(
-    seq2(freq_end, freq_begin, length.out = dim_f, scale = freq_scale) /
-      sample_freq
-  )
-
-  t <- seq_len(dim_t)
-  vapply(f_rel, function(f) sum(t * f < width * sigma), integer(1))
-}
 
 # invalid time steps on one side of the time series
 # invalid meaning: at least one frequency in that time range has invalid value
@@ -612,6 +588,15 @@ as.matrix.fcwtr_scalogram <- function(x, ...) {
   )
 }
 
+# amplitudes in decibels relative to the maximum, limited to `db_range`
+to_db <- function(x, db_range) {
+  max_x <- max(x, 0, na.rm = TRUE)
+  # (silence: avoid 0 / 0)
+  db <- if (max_x > 0) 20 * log10(x / max_x) else ifelse(is.na(x), NA_real_, -Inf)
+
+  pmax(db, -db_range)
+}
+
 #' Scalogram plotting
 #'
 #' Plots the scalogram resulting from [fcwt()].
@@ -640,10 +625,11 @@ as.matrix.fcwtr_scalogram <- function(x, ...) {
 #'
 #' plot(res, time_unit = "ms")
 plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz",
-                                 transf = identity,
+                                 transf = NULL,
                                  layer = c("modulus", "inst_freq", "coherence"),
+                                 db_range = 40,
                                  ...) {
-  print(autoplot.fcwtr_scalogram(x, n, time_unit, freq_unit, transf, layer, ...))
+  print(autoplot.fcwtr_scalogram(x, n, time_unit, freq_unit, transf, layer, db_range, ...))
 }
 
 #' Create a ggplot object resembling a scalogram
@@ -668,6 +654,10 @@ plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz"
 #' @param transf
 #'  A function, taking a vector and returning a vector, that is used to
 #'  transform the scalogram values before plotting.
+#'  By default (`NULL`), the modulus is shown in decibels relative to its
+#'  maximum, `20 * log10(modulus / max(modulus))` (see also `db_range`); the
+#'  other layers are not transformed.
+#'  Use `transf = identity` to show the modulus on a linear scale.
 #' @param layer
 #'  Which quantity to plot: `"modulus"` (default), or, for scalograms with
 #'  phase information (`fcwt(..., phase = TRUE)`), `"inst_freq"` or
@@ -676,6 +666,12 @@ plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz"
 #'  Both phase quantities are meaningless where there is (almost) no signal,
 #'  so their tiles are faded out according to the modulus: the opacity is
 #'  `sqrt(modulus / max(modulus))`.
+#' @param db_range
+#'  Range of the color scale in decibels, if the modulus is shown in decibels
+#'  (see `transf`), otherwise ignored. Everything that is weaker than
+#'  `-db_range` is shown in the same color. Lower values lead to a cleaner
+#'  picture, higher values (e.g. 80) reveal weak components, but also noise and
+#'  the edges of the wavelets. Defaults to 40, i.e. a hundredth of the maximum.
 #' @param ...
 #'  Additional arguments are ignored.
 #' @return
@@ -699,10 +695,12 @@ plot.fcwtr_scalogram <- function(x, n = 1000, time_unit = NULL, freq_unit = "Hz"
 #' @exportS3Method ggplot2::autoplot
 autoplot.fcwtr_scalogram <- function(object, n = 1000,
                                      time_unit = NULL, freq_unit = "Hz",
-                                     transf = identity,
+                                     transf = NULL,
                                      layer = c("modulus", "inst_freq", "coherence"),
+                                     db_range = 40,
                                      ...) {
   layer <- match.arg(layer)
+  stopifnot(is.numeric(db_range), length(db_range) == 1, db_range > 0)
   if (layer != "modulus" && !sc_has_phase(object)) {
     stop(
       "The scalogram does not contain phase information. ",
@@ -744,12 +742,24 @@ autoplot.fcwtr_scalogram <- function(object, n = 1000,
       coherence = df[["coherence"]]
     )
 
-  # transform the value if requested
-  df[["value"]] <- transf(df[["value"]])
+  # default: decibels for the modulus, no transformation for the other layers
+  use_db <- is.null(transf) && layer == "modulus"
+  if (use_db) {
+    df[["value"]] <- to_db(df[["value"]], db_range)
+  } else if (!is.null(transf)) {
+    df[["value"]] <- transf(df[["value"]])
+  }
 
   fill_scale <-
     switch(layer,
-      modulus = viridis::scale_fill_viridis(discrete = FALSE),
+      modulus =
+        if (use_db) {
+          viridis::scale_fill_viridis(
+            discrete = FALSE, name = "dB", limits = c(-db_range, 0)
+          )
+        } else {
+          viridis::scale_fill_viridis(discrete = FALSE)
+        },
       inst_freq = {
         # color range from the tiles with signal (not the faded ones),
         # symmetric around 0; values beyond are clamped

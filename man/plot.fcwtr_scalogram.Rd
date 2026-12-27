@@ -9,8 +9,9 @@
   n = 1000,
   time_unit = NULL,
   freq_unit = "Hz",
-  transf = identity,
+  transf = NULL,
   layer = c("modulus", "inst_freq", "coherence"),
+  db_range = 40,
   ...
 )
 }
@@ -33,7 +34,11 @@ See \code{units::valid_udunits()} and \code{units::valid_udunits_prefixes()} for
 expressions.}
 
 \item{transf}{A function, taking a vector and returning a vector, that is used to
-transform the scalogram values before plotting.}
+transform the scalogram values before plotting.
+By default (\code{NULL}), the modulus is shown in decibels relative to its
+maximum, \code{20 * log10(modulus / max(modulus))} (see also \code{db_range}); the
+other layers are not transformed.
+Use \code{transf = identity} to show the modulus on a linear scale.}
 
 \item{layer}{Which quantity to plot: \code{"modulus"} (default), or, for scalograms with
 phase information (\code{fcwt(..., phase = TRUE)}), \code{"inst_freq"} or
@@ -42,6 +47,12 @@ from the frequency of the band, \code{inst_freq / freq - 1}.
 Both phase quantities are meaningless where there is (almost) no signal,
 so their tiles are faded out according to the modulus: the opacity is
 \code{sqrt(modulus / max(modulus))}.}
+
+\item{db_range}{Range of the color scale in decibels, if the modulus is shown in decibels
+(see \code{transf}), otherwise ignored. Everything that is weaker than
+\code{-db_range} is shown in the same color. Lower values lead to a cleaner
+picture, higher values (e.g. 80) reveal weak components, but also noise and
+the edges of the wavelets. Defaults to 40, i.e. a hundredth of the maximum.}
 
 \item{...}{Additional arguments are ignored.}
 }

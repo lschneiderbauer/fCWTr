@@ -1,0 +1,278 @@
+.TH FCWTR 1 2026-12-27 fcwtr "User Commands"
+.SH NAME
+fcwtr \- continuous wavelet transform (scalogram) of an audio file
+.SH SYNOPSIS
+.B fcwtr
+.RI [ OPTION ]...
+.I INPUT
+.SH DESCRIPTION
+.B fcwtr
+computes the continuous wavelet transform of an audio signal, using the Morlet
+wavelet: a sinusoidal wave modulated by a Gaussian.
+The result tells how strong each frequency is at each point in time.
+In contrast to a spectrogram, the time resolution improves with increasing
+frequency.
+.PP
+.I INPUT
+is a WAV, AIFF, FLAC, or MP3 file, or
+.B \-
+for standard input.
+Inputs of any length can be processed; long ones are automatically split into
+overlapping batches.
+.SH OPTIONS
+.SS Output
+.TP
+.BR \-o ", " \-\-output " \fIFILE"
+Output file, or
+.B \-
+for standard output.
+An existing file is overwritten.
+By default, the name of
+.I INPUT
+with the extension
+.I .nc
+is used, in the current directory; in this case existing files are not
+overwritten.
+.TP
+.BR \-f ", " \-\-format " \fIFORMAT"
+.B nc
+(NetCDF),
+.B raw
+(just the numbers), or
+.B png
+(picture), see
+.BR "OUTPUT FORMATS" .
+By default, determined by the extension of the output file
+.RI ( .nc ", " .raw ", or " .png ),
+.B nc
+if there is none.
+.TP
+.BI \-\-rate " HZ"
+Time steps per second of the result (default: 100).
+Each time step is the root mean square over a whole number of input samples, so
+the actual rate can be slightly higher.
+Not available for pictures, see
+.BR \-\-width .
+.TP
+.B \-\-phase
+In addition to the modulus, compute the instantaneous frequency (the mean
+frequency within the time step, much more precise than the spacing of the bands)
+and the phase coherence (between 0 and 1, close to 1 for a steady oscillation).
+.SS Pictures
+These options are only available for the format
+.BR png .
+.TP
+.BI \-\-width " N"
+Width of the plot in pixels, without axes (default: 1000).
+This also determines the time resolution.
+.TP
+.BI \-\-height " N"
+Height of the plot in pixels, without axes (default: 500).
+.TP
+.BI \-\-layer " LAYER"
+What to show:
+.B modulus
+(default),
+.BR inst_freq ,
+or
+.BR coherence ,
+see
+.BR \-\-phase .
+.TP
+.BI \-\-db\-range " DB"
+Range of the color scale of the modulus in decibels (default: 40): everything
+that is
+.I DB
+or more below the maximum gets the same color.
+Higher values, e.g.\& 80, reveal weak components, but also noise and the edges of
+the wavelets.
+This only changes the colors; the values in the other formats are never
+converted to decibels.
+.TP
+.B \-\-no\-axes
+Only the plot, without axes and color bar.
+.SS Transform
+.TP
+.BI \-\-sigma " X"
+Width of the wavelet (default: 8).
+At the frequency
+.IR f ,
+the time resolution is
+.RI "4 " X " / " f
+and the frequency resolution is
+.RI "2 " f " / (pi " X ).
+.TP
+.BI \-\-freq\-begin " HZ"
+Lowest frequency (default: 20).
+.TP
+.BI \-\-freq\-end " HZ"
+Highest frequency (default: half the sample rate, which is also the maximum).
+.TP
+.BI \-\-bands " N"
+Number of frequency bands.
+By default, three bands per frequency resolution.
+The computation time is proportional to this number.
+.TP
+.BI \-\-scale " SCALE"
+Spacing of the bands:
+.B log
+(default) or
+.BR linear .
+Both the lowest and the highest frequency are included.
+.TP
+.BI \-\-channel " N"
+Use only channel
+.IR N ,
+starting with 1. By default, the mean of all channels is used.
+.SS Other
+.TP
+.BI \-\-threads " N"
+Number of threads (default: all cores).
+.TP
+.BI \-\-batch\-size " N"
+Maximum number of samples that are transformed at once.
+Smaller values need less memory (about 45 bytes per sample), powers of two are
+fastest.
+The result is the same up to small numerical differences.
+By default, chosen automatically.
+.TP
+.BR \-q ", " \-\-quiet
+Only print errors.
+.TP
+.BR \-h ", " \-\-help
+Print a short help.
+.TP
+.BR \-V ", " \-\-version
+Print the version.
+.PP
+.I HZ
+values may have the suffix
+.BR k ,
+e.g.\&
+.B 8k
+for 8000.
+.SH OUTPUT FORMATS
+.SS nc
+NetCDF is an open format for gridded data that can be read by R, Python, MATLAB,
+Mathematica, Julia, and many other tools.
+The file contains the variables
+.BR modulus ,
+and with
+.B \-\-phase
+also
+.BR inst_freq " (in Hz) and " coherence ,
+with the dimensions
+.BR frequency " (from high to low) and " time .
+The variables
+.BR frequency " (in Hz) and " time
+(start of the time step, in seconds) contain the axes.
+The settings are stored as attributes.
+The modulus is given on a linear scale, not in decibels.
+.SS raw
+The same values as 32-bit little-endian floating point numbers, without any
+header.
+The time varies fastest: the file starts with all time steps of the highest
+frequency, followed by all time steps of the second highest frequency, and so
+on.
+With
+.BR \-\-phase ,
+all values of the modulus are followed by those of the instantaneous frequency
+(in Hz), and those of the coherence.
+.PP
+Dimensions and axes are not part of the file, but are printed to standard error
+(unless
+.B \-\-quiet
+is given).
+They follow from the options, where
+.I N
+is the number of bands:
+.IP \(bu 2
+Band
+.I j
+= 0, ...,
+.IR N \-1
+has the frequency
+.br
+.I end
+*
+.RI ( begin / end )^( j /( N \-1))
+with
+.BR "\-\-scale log" ,
+.br
+.I end
++
+.RI ( begin
+\-
+.IR end )
+*
+.IR j /( N \-1)
+with
+.BR "\-\-scale linear" ,
+.br
+where
+.I begin
+and
+.I end
+are the values of
+.B \-\-freq\-begin
+and
+.BR \-\-freq\-end .
+A single band has the frequency
+.IR end .
+.IP \(bu 2
+Time step
+.I i
+= 0, 1, ... starts at
+.I i
+*
+.I k
+/
+.I r
+seconds, where
+.I r
+is the sample rate of the input, and
+.I k
+=
+.RI floor( r " / " rate )
+is the number of input samples per time step.
+The last time step can be shorter.
+.SS png
+A picture of the scalogram with the time on the horizontal and the frequency on
+the vertical axis.
+The modulus is shown in decibels relative to its maximum, see
+.BR \-\-db\-range .
+The instantaneous frequency is shown as deviation from the frequency of the
+band.
+Both the instantaneous frequency and the coherence fade out where there is
+little signal, since they have no meaning there.
+If a pixel covers several bands, the strongest one is shown.
+.SS Missing values
+Values close to the beginning and the end of the input, where the wavelet
+extends beyond the input by more than half its width (a distance of less than
+.RI "2 " sigma " / " f ;
+3 instead of 2 for the coherence), are not reliable and are given as NaN (in pictures: white).
+.SH EXIT STATUS
+0 if successful, 1 if an error occurred, 2 for wrong usage.
+.SH EXAMPLES
+.TP
+.B fcwtr song.wav
+Writes
+.I song.nc
+with default settings.
+.TP
+.B fcwtr song.wav \-o song.png
+Creates a picture.
+.TP
+.B fcwtr song.flac \-o song.nc \-\-sigma 30 \-\-freq\-begin 50 \-\-freq\-end 8k
+Higher frequency resolution and a limited frequency range.
+.TP
+.B ffmpeg \-i video.mp4 \-f wav \- | fcwtr \- \-o audio.nc
+Any other format, converted by
+.BR ffmpeg (1).
+.SH SEE ALSO
+The R package fCWTr,
+.I https://github.com/lschneiderbauer/fCWTr
+.PP
+L.P.A. Arts, E.L. van den Broek: The fast continuous wavelet transformation
+(fCWT) for real-time, high-quality, noise-resistant time-frequency analysis.
+Nat Comput Sci 2, 47-58 (2022).

@@ -20,18 +20,34 @@ extern "C" SEXP _fCWTr_has_avx() {
   END_CPP11
 }
 // interface_fcwt.cpp
-cpp11::writable::doubles fcwt_raw(cpp11::doubles signal, double fs, double f0, double f1, int fn, double sigma, int window_size, int nthreads, bool scaletype, bool phase);
-extern "C" SEXP _fCWTr_fcwt_raw(SEXP signal, SEXP fs, SEXP f0, SEXP f1, SEXP fn, SEXP sigma, SEXP window_size, SEXP nthreads, SEXP scaletype, SEXP phase) {
+cpp11::writable::doubles fcwt_raw(cpp11::doubles signal, double fs, double f0, double f1, int fn, double sigma, int window_size, int nthreads, bool scaletype, bool phase, bool rm_coi);
+extern "C" SEXP _fCWTr_fcwt_raw(SEXP signal, SEXP fs, SEXP f0, SEXP f1, SEXP fn, SEXP sigma, SEXP window_size, SEXP nthreads, SEXP scaletype, SEXP phase, SEXP rm_coi) {
   BEGIN_CPP11
-    return cpp11::as_sexp(fcwt_raw(cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(signal), cpp11::as_cpp<cpp11::decay_t<double>>(fs), cpp11::as_cpp<cpp11::decay_t<double>>(f0), cpp11::as_cpp<cpp11::decay_t<double>>(f1), cpp11::as_cpp<cpp11::decay_t<int>>(fn), cpp11::as_cpp<cpp11::decay_t<double>>(sigma), cpp11::as_cpp<cpp11::decay_t<int>>(window_size), cpp11::as_cpp<cpp11::decay_t<int>>(nthreads), cpp11::as_cpp<cpp11::decay_t<bool>>(scaletype), cpp11::as_cpp<cpp11::decay_t<bool>>(phase)));
+    return cpp11::as_sexp(fcwt_raw(cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(signal), cpp11::as_cpp<cpp11::decay_t<double>>(fs), cpp11::as_cpp<cpp11::decay_t<double>>(f0), cpp11::as_cpp<cpp11::decay_t<double>>(f1), cpp11::as_cpp<cpp11::decay_t<int>>(fn), cpp11::as_cpp<cpp11::decay_t<double>>(sigma), cpp11::as_cpp<cpp11::decay_t<int>>(window_size), cpp11::as_cpp<cpp11::decay_t<int>>(nthreads), cpp11::as_cpp<cpp11::decay_t<bool>>(scaletype), cpp11::as_cpp<cpp11::decay_t<bool>>(phase), cpp11::as_cpp<cpp11::decay_t<bool>>(rm_coi)));
+  END_CPP11
+}
+// interface_fcwt.cpp
+cpp11::writable::doubles fcwt_batch_plan(double n, double fs, double f0, double f1, int fn, double sigma, int window_size, bool scaletype, bool phase, double max_batch_size);
+extern "C" SEXP _fCWTr_fcwt_batch_plan(SEXP n, SEXP fs, SEXP f0, SEXP f1, SEXP fn, SEXP sigma, SEXP window_size, SEXP scaletype, SEXP phase, SEXP max_batch_size) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(fcwt_batch_plan(cpp11::as_cpp<cpp11::decay_t<double>>(n), cpp11::as_cpp<cpp11::decay_t<double>>(fs), cpp11::as_cpp<cpp11::decay_t<double>>(f0), cpp11::as_cpp<cpp11::decay_t<double>>(f1), cpp11::as_cpp<cpp11::decay_t<int>>(fn), cpp11::as_cpp<cpp11::decay_t<double>>(sigma), cpp11::as_cpp<cpp11::decay_t<int>>(window_size), cpp11::as_cpp<cpp11::decay_t<bool>>(scaletype), cpp11::as_cpp<cpp11::decay_t<bool>>(phase), cpp11::as_cpp<cpp11::decay_t<double>>(max_batch_size)));
+  END_CPP11
+}
+// interface_fcwt.cpp
+cpp11::writable::doubles fcwt_batch_raw(cpp11::doubles signal, double fs, double f0, double f1, int fn, double sigma, int window_size, int nthreads, bool scaletype, bool phase, bool rm_coi, double max_batch_size, SEXP progress);
+extern "C" SEXP _fCWTr_fcwt_batch_raw(SEXP signal, SEXP fs, SEXP f0, SEXP f1, SEXP fn, SEXP sigma, SEXP window_size, SEXP nthreads, SEXP scaletype, SEXP phase, SEXP rm_coi, SEXP max_batch_size, SEXP progress) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(fcwt_batch_raw(cpp11::as_cpp<cpp11::decay_t<cpp11::doubles>>(signal), cpp11::as_cpp<cpp11::decay_t<double>>(fs), cpp11::as_cpp<cpp11::decay_t<double>>(f0), cpp11::as_cpp<cpp11::decay_t<double>>(f1), cpp11::as_cpp<cpp11::decay_t<int>>(fn), cpp11::as_cpp<cpp11::decay_t<double>>(sigma), cpp11::as_cpp<cpp11::decay_t<int>>(window_size), cpp11::as_cpp<cpp11::decay_t<int>>(nthreads), cpp11::as_cpp<cpp11::decay_t<bool>>(scaletype), cpp11::as_cpp<cpp11::decay_t<bool>>(phase), cpp11::as_cpp<cpp11::decay_t<bool>>(rm_coi), cpp11::as_cpp<cpp11::decay_t<double>>(max_batch_size), cpp11::as_cpp<cpp11::decay_t<SEXP>>(progress)));
   END_CPP11
 }
 
 extern "C" {
 static const R_CallMethodDef CallEntries[] = {
-    {"_fCWTr_fcwt_raw",   (DL_FUNC) &_fCWTr_fcwt_raw,   10},
-    {"_fCWTr_has_avx",    (DL_FUNC) &_fCWTr_has_avx,     0},
-    {"_fCWTr_has_openmp", (DL_FUNC) &_fCWTr_has_openmp,  0},
+    {"_fCWTr_fcwt_batch_plan", (DL_FUNC) &_fCWTr_fcwt_batch_plan, 10},
+    {"_fCWTr_fcwt_batch_raw",  (DL_FUNC) &_fCWTr_fcwt_batch_raw,  13},
+    {"_fCWTr_fcwt_raw",        (DL_FUNC) &_fCWTr_fcwt_raw,        11},
+    {"_fCWTr_has_avx",         (DL_FUNC) &_fCWTr_has_avx,          0},
+    {"_fCWTr_has_openmp",      (DL_FUNC) &_fCWTr_has_openmp,       0},
     {NULL, NULL, 0}
 };
 }

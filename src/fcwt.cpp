@@ -259,16 +259,21 @@ namespace {
     #endif
 }
 
-void FCWT::cwt(const float *pinput, int psize, Scales *scales, const RowCallback &row_callback) {
+void FCWT::cwt(const float *pinput, int psize, Scales *scales, const RowCallback &row_callback,
+               int min_fft_size) {
 
     if(psize < 1 || psize > FCWT_MAX_SIZE) {
         throw std::runtime_error("Signal length must be between 1 and 2^30.");
     }
 
+    if(min_fft_size > FCWT_MAX_SIZE) {
+        throw std::runtime_error("FFT size must be at most 2^30.");
+    }
+
     const int size = psize;
 
     //Find nearest power of 2
-    const int nt = find2power(size);
+    const int nt = find2power(max(size, min_fft_size));
     const int newsize = 1 << nt;
 
     // Allocate all buffers up front: if an allocation fails (std::bad_alloc),
