@@ -36,8 +36,13 @@ static std::string read_file(const std::string &name) {
 
 // runs the program within the test directory, returns the exit status
 static int run(const std::string &args) {
+  #ifdef _WIN32
+    const std::string cd = "cd /d \"";
+  #else
+    const std::string cd = "cd \"";
+  #endif
   const std::string cmd =
-    "cd \"" + dir.string() + "\" && \"" + program + "\" " + args + " 2> stderr.txt";
+    cd + dir.string() + "\" && \"" + program + "\" " + args + " 2> stderr.txt";
   const int status = std::system(cmd.c_str());
   #ifdef _WIN32
     return status;

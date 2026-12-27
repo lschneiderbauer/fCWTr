@@ -15,9 +15,23 @@ See `fcwtr --help` and `man fcwtr` for all options.
 
 ## Installation
 
-You need a C++17 compiler, GNU make, and FFTW with single precision
+### Prebuilt programs
+
+Archives for Linux, macOS, and Windows are attached to the
+[releases](https://github.com/lschneiderbauer/fCWTr/releases). They contain a
+single program that does not need anything else to be installed: unpack it, and
+copy it to a folder in your `PATH`.
+
+The x86 versions need a processor with AVX (nearly all since 2013). The programs
+are not signed, so on macOS you have to allow the program once:
+`xattr -d com.apple.quarantine fcwtr`.
+
+### From source
+
+This is slightly faster, since the program is optimized for your processor. You
+need a C++17 compiler, GNU make, and FFTW with single precision
 (Debian/Ubuntu: `libfftw3-dev`, Fedora: `fftw-devel`, Arch: `fftw`,
-macOS: `brew install fftw`). Then:
+macOS: `brew install fftw libomp pkg-config`). Then:
 
 ```sh
 git clone https://github.com/lschneiderbauer/fCWTr

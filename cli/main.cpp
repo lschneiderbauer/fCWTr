@@ -507,6 +507,14 @@ void run(Options &opt) {
 } // namespace
 
 int main(int argc, char **argv) {
+  #if defined(__AVX__) && defined(__GNUC__)
+    if (!__builtin_cpu_supports("avx")) {
+      std::fputs("fcwtr: this program was built for processors with AVX support, "
+                 "please compile it from source\n", stderr);
+      return 1;
+    }
+  #endif
+
   try {
     Options opt;
     if (parse_options(argc, argv, opt)) run(opt);

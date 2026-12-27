@@ -87,6 +87,13 @@ system.
   - If you build fftw yourself, configure it with `--enable-float`. See
     [fftw.org](https://www.fftw.org/faq/section2.html#singleprec).
 
+## Command line tool
+
+The folder
+[cli](https://github.com/lschneiderbauer/fCWTr/tree/master/cli) contains
+`fcwtr`, a command line tool that computes scalograms of audio files. It
+does not need R.
+
 ## Example
 
 This is a basic example where the continuous wavelet transform of a

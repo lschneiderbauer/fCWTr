@@ -46,7 +46,10 @@ limitations under the License.
     #include <malloc.h> // _aligned_malloc
 
     // disable on windows since rtools does compile fftw without openmp support
-    #define SINGLE_THREAD
+    // (the command line tool is not compiled with rtools, and defines this)
+    #if !defined(FCWT_WINDOWS_OPENMP) && !defined(SINGLE_THREAD)
+        #define SINGLE_THREAD
+    #endif
 #endif
 #ifndef SINGLE_THREAD
     #include <omp.h>
