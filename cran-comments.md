@@ -21,14 +21,10 @@ See NEWS.md for details.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 2 notes
-
-Both notes only concern the local environment:
+There were no errors or warnings. The following note may appear:
 
 -   Possibly invalid URL https://orcid.org/0000-0002-0975-6803 (status 403):
     the URL is correct, ORCID rejects automated requests.
--   Non-portable compilation flag '-mno-omit-leaf-frame-pointer': this is a
-    default flag of Ubuntu's R build, it is not set by the package.
 
 ## Reverse dependencies
 
