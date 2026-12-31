@@ -1,4 +1,4 @@
-# fCWTr (development version)
+# fCWTr 0.5.0
 
 ## Breaking changes
 
@@ -13,6 +13,8 @@
 ## New features
 
 -   `fcwt()`, `fcwt_batch()`: with `phase = TRUE`, phase information is returned in addition to the modulus: the instantaneous frequency (energy-weighted mean frequency of each output window, which can be far more precise than the frequency resolution of the wavelet) and a phase coherence (how steadily the phase advances within the window). The result is then a three-dimensional array with the layers `"modulus"`, `"inst_freq"` and `"coherence"`. `as.data.frame()` / `as_tibble()` gain the corresponding columns, and `plot()` / `autoplot()` a `layer` argument.
+
+-   `fcwt_batch()` needs less memory: the batches are written directly into the result, instead of being kept separately and joined at the end.
 
 -   New command line tool `fcwtr` (folder `cli` of the repository, not part of the R package): computes scalograms of audio files without needing R.
 
