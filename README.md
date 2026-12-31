@@ -31,7 +31,7 @@ noise-resistant time–frequency analysis. Nat Comput Sci 2, 47–58 (2022).
 
 ## System dependencies
 
-- R \>= 4.1
+- R \>= 4.2
 - [fftw](https://www.fftw.org/) library with [single-precision
   support](https://www.fftw.org/faq/section2.html#singleprec) enabled
   (used by [fCWT](https://github.com/fastlib/fCWT))

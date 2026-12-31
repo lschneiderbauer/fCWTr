@@ -1,4 +1,4 @@
-# fcwtr (development version)
+# fcwtr 0.5.0
 
 First release of the command line tool.
 

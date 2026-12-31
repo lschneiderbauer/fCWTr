@@ -1,4 +1,4 @@
-AC_INIT([fCWTr],[0.4.1])
+AC_INIT([fCWTr],[0.5.0])
 
 
 # Find the compiler and compiler flags used by R.
